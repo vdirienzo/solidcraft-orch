@@ -42,3 +42,7 @@ prompts/old/
 
 # copias de trabajo: 800 MB de codigo de upstream para inspeccion, no es codigo nuestro
 scratch/
+
+# las copias de trabajo que hacen los agentes para medir un RED: no son codigo nuestro
+red-*/
+tmp-*/
