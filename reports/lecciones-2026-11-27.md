@@ -339,3 +339,33 @@ detectado.
 gate antes de cada push, y no basta con formatear el crate que has tocado: el CI formatea todo el
 workspace. Y cuando el CI falla, **lee el log del paso que falló** antes de asumir que es un
 problema de fondo: aquí era una línea.
+
+## 28. La cola de merge fusiona en minutos: un arreglo que llega tarde se va a un seguimiento
+
+El maintainer puso `approved-for-ci` y `ready to merge` en #23548 y en #23672. La cola del repo
+fusionó **#23548 a las 18:11Z** y **#23672 a las 19:19Z**, y en ambos casos se llevó la versión
+**sin** los arreglos de CodeRabbit: el arreglo del primero llegó a la rama a las 18:0xZ (después
+del merge) y el del segundo a las 19:0xZ (después del merge).
+
+**Lección.** Cuando el maintainer aprueba, el margen para arreglar lo que encontró la revisión es
+de minutos. Dos reglas:
+- **pushear el arreglo ANTES de que el PR esté aprobado**: si el arreglo ya está en la rama cuando
+  la cola lo toma, entra en el mismo PR;
+- si llega tarde, el seguimiento es un PR nuevo desde la MISMA rama (que ya está un commit por
+  delante de `main`), con su propio título ("follow-up to #N"), `Refs #N` porque el issue ya está
+  cerrado, y el cuerpo con la evidencia de su propio RED/GREEN. No es un desastre: es el mismo
+  trabajo con un PR más, pero hay que decirlo en el título y en el body para que el revisor lo
+  entienda.
+
+## 29. La pista del brief puede estar equivocada: que el agente la mida
+
+El brief del arreglo de #23672 decía que el límite era `source.undo.len()` (la longitud del
+historial cuando se abre el editor). El agente lo **midió** y era falso: `Session::scratch` no
+clona el historial (`undo: Vec::new(), redo: Vec::new()`), así que ahí siempre vale 0. El
+discriminador real era otro: la **identidad** del `Arc` del documento del editor (un paso del
+editor lo tiene; un paso del usuario tiene otro `Arc` con el mismo contenido).
+
+**Lección.** Un brief con una pista concreta debe decir "verifícala, no la creas" (en este caso
+traía "measure it, do not trust it blindly"). Cuando el agente la desmiente y encuentra la
+verdad, el arreglo sale mejor que con la pista: además de content matching, el mismo criterio
+resuelve el caso del OK, donde el documento del editor ya no era alcanzable por puntero.

@@ -41,20 +41,24 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 |---|---|---|
 | **#23431** | el OK del editor de features con un parámetro nuevo (#9223) | **FUSIONADO** 2026-11-28T07:28:09Z (`aa015c806c`) |
 | **#23548** | el radio de un semicírculo exacto (#21119) | **FUSIONADO** 2026-11-28T18:11:42Z (`f10bbad842dc`), por la cola de merge: el maintainer puso `approved-for-ci` y `ready to merge`. Los 5 hilos de CodeRabbit están **respondidos y resueltos** |
-| **#23672** | el Cancel y el Undo del seguimiento de #9223 | abierto, **listo para revisión**, el maintainer puso `approved-for-ci`; el arreglo del hallazgo de CodeRabbit ya está pusheado (`23cd519306`) y el hilo está **respondido y resuelto**. Falta: el CI del head nuevo |
+| **#23672** | el Cancel y el Undo del seguimiento de #9223 | **FUSIONADO** 2026-11-28T19:19:41Z (`021dbc53fa5c`). El hilo de CodeRabbit está **respondido y resuelto** |
 | **#23859** | seguimiento de #23548: la redundancia se juzga en una base y una pose | abierto, **listo para revisión**, 1 commit, 4 ficheros, **CI verde**. Falta: los hilos de CodeRabbit cuando el bot revise |
+| **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | abierto, **listo para revisión**, 1 commit, 2 ficheros. Falta: CI verde |
 
-- El issue **#9223** está CERRADO (lo cerró el merge de #23431).
-- El issue **#21119** está CERRADO (lo cerró el merge de #23548).
-- El merge de #23548 se llevó **sin** los arreglos de CodeRabbit (el bot de la cola fusionó a las
-  17:26, y el arreglo llegó a la rama a las 18:0x): por eso el seguimiento es **#23859**.
+- Los issues **#9223** y **#21119** están CERRADOS (los cerraron los merges).
+- **Los dos merges se llevaron SIN los arreglos de CodeRabbit**: la cola de merge fusionó #23548 a
+  las 18:11Z y #23672 a las 19:19Z, y los arreglos llegaron a las ramas después. Por eso hay dos
+  seguimientos: **#23859** (el de #21119) y **#23865** (el de #9223).
+- **Lección operativa**: cuando el maintainer pone `approved-for-ci` + `ready to merge`, la cola
+  fusiona en minutos. Un arreglo que llega después se va a un PR de seguimiento: hay que
+  **pushear el arreglo antes** de que el maintainer lo pediría, o acceptar el seguimiento.
 
 ### El trabajo a medias (PENDIENTE)
 
 1. **#23859**: el CI ya está verde; cuando CodeRabbit revise, responder y resolver sus hilos como
    se hizo en #23548 (2 hallazgos que no aplican + los que sí, con el motivo a la vista).
-2. **#23672**: el CI del head `23cd519306` (babysit:
-   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23672 --until green --sha 23cd519306`).
+2. **#23865**: el CI del head `23cd519306` (babysit:
+   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23865 --until green --sha 23cd519306`).
    El arreglo ya está hecho y pusheado; sus hallazgos están en
    `/tmp/opencode/findings-23672-coderabbit.md` (importante: **corrigió la pista del brief** —
    `Session::scratch` NO clona el historial, así que el discriminador es la **identidad** del
