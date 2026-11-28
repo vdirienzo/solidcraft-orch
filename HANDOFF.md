@@ -41,8 +41,8 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 |---|---|---|
 | **#23431** | el OK del editor de features con un parámetro nuevo (#9223) | **FUSIONADO** 2026-11-28T07:28:09Z (`aa015c806c`) |
 | **#23548** | el radio de un semicírculo exacto (#21119) | **FUSIONADO** 2026-11-28T18:11:42Z (`f10bbad842dc`), por la cola de merge: el maintainer puso `approved-for-ci` y `ready to merge`. Los 5 hilos de CodeRabbit están **respondidos y resueltos** |
-| **#23672** | el Cancel y el Undo del seguimiento de #9223 | abierto, **listo para revisión**, el maintainer puso `approved-for-ci` → **CI pesado verde** (`ci success`, `Native Linux tests: success`) |
-| **#23859** | seguimiento de #23548: la redundancia se juzga en una base y una pose | abierto, **listo para revisión**, 1 commit, 4 ficheros. Le falta: CI verde y el hilo de CodeRabbit |
+| **#23672** | el Cancel y el Undo del seguimiento de #9223 | abierto, **listo para revisión**, el maintainer puso `approved-for-ci`; el arreglo del hallazgo de CodeRabbit ya está pusheado (`23cd519306`) y el hilo está **respondido y resuelto**. Falta: el CI del head nuevo |
+| **#23859** | seguimiento de #23548: la redundancia se juzga en una base y una pose | abierto, **listo para revisión**, 1 commit, 4 ficheros, **CI verde**. Falta: los hilos de CodeRabbit cuando el bot revise |
 
 - El issue **#9223** está CERRADO (lo cerró el merge de #23431).
 - El issue **#21119** está CERRADO (lo cerró el merge de #23548).
@@ -51,15 +51,14 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### El trabajo a medias (PENDIENTE)
 
-1. **#23859**: esperar el CI (babysit:
-   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23859 --until green --sha 9021831fe1`)
-   y, cuando CodeRabbit revise, responder y resolver sus hilos como se hizo en #23548.
-2. **#23672**: el subagente está arreglando el hallazgo de CodeRabbit (reescribe por contenido un
-   paso de undo del usuario). Su trabajo está **sin commitear** en
-   `/home/user/solidcraft-wt/issue-9223` (`crates/engine/src/lib.rs` + el test RED en
-   `crates/engine/src/computed_commands_tests.rs`). Si el subagente muere, el brief para reanudarlo
-   es `~/.local/share/solidcraft-orch/briefs/brief-23672-fix2.md` y el parche del test RED está en
-   `/tmp/opencode/23672-red-test.patch`.
+1. **#23859**: el CI ya está verde; cuando CodeRabbit revise, responder y resolver sus hilos como
+   se hizo en #23548 (2 hallazgos que no aplican + los que sí, con el motivo a la vista).
+2. **#23672**: el CI del head `23cd519306` (babysit:
+   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23672 --until green --sha 23cd519306`).
+   El arreglo ya está hecho y pusheado; sus hallazgos están en
+   `/tmp/opencode/findings-23672-coderabbit.md` (importante: **corrigió la pista del brief** —
+   `Session::scratch` NO clona el historial, así que el discriminador es la **identidad** del
+   `Arc` del editor, no el contenido).
 3. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
    está en `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`. La cola anterior está
    agotada; el scout está en `/tmp/opencode/candidates-2026-11-28.md`.
