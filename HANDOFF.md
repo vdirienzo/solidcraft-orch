@@ -70,6 +70,8 @@ subagente ahora mismo.** Los briefs para reanudar están en
   del undo (puede tener más), así que el test falla, el paso se queda con el rollback temporal y un
   Redo posterior restaura el rollback del editor en vez del estado del diseño. El test tiene que
   usar los parámetros que **el paso** tiene por encima de `pinned`.
+  **ARREGLADO Y PUSHEADO** (`d68b78e8fa` el RED + `6e640ce80c` el arreglo); el hilo de CodeRabbit
+  está **respondido y resuelto**; falta el CI del head nuevo.
 
 El hilo del kernel en #23859 ya está **respondido y resuelto** (mismo motivo que en #23548:
 `crates/sketch` no está en la lista `CRATES` de `app-geometry`).
