@@ -71,6 +71,10 @@ midió), para leerlo sin esperar a la entrega del job.
 5. Esta caja (12 cores, 15 GB) no compila el kernel: se vetan los issues de `crates/kernel` y
    `solidcore/`. Upstream los acepta; el veto es nuestro, por la máquina.
 6. Un build pesado a la vez: `bash bin/slot-lock.sh --heavy --take --wait 3600`, con `nice`.
+   Si un subagente muere con el token tomado, el token queda huérfano y **toda la caja se queda
+   esperando**: hay que mirar `bash bin/slot-lock.sh --list`, comprobar que el dueño del token
+   está muerto (`cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid` y `ps -p <pid>`) y
+   liberarlo con `bash bin/slot-lock.sh --heavy --release`.
 7. Nunca fusionar, nunca encolar, nunca poner `ready to merge` o `approved-for-ci` a nuestro PR
    (los pone el maintainer), ni pedirle a otro agente que lo haga.
 8. Un PR nuestro ya fusionado al que le falta algo se sigue con un PR de seguimiento desde la
