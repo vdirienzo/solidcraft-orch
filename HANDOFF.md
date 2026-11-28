@@ -55,18 +55,34 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### El trabajo a medias (PENDIENTE)
 
-1. **#23859**: el CI ya está verde; cuando CodeRabbit revise, responder y resolver sus hilos como
-   se hizo en #23548 (2 hallazgos que no aplican + los que sí, con el motivo a la vista).
-2. **#23865**: el CI del head `23cd519306` (babysit:
-   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23865 --until green --sha 23cd519306`).
-   El arreglo ya está hecho y pusheado; sus hallazgos están en
-   `/tmp/opencode/findings-23672-coderabbit.md` (importante: **corrigió la pista del brief** —
-   `Session::scratch` NO clona el historial, así que el discriminador es la **identidad** del
-   `Arc` del editor, no el contenido).
-3. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
+**Los dos seguimientos tienen un hallazgo VALIDADO de CodeRabbit cada uno, y ambos están en un
+subagente ahora mismo.** Los briefs para reanudar están en
+`~/.local/share/solidcraft-orch/briefs/`:
+
+- **#23859** (`brief-23859-coderabbit.md`): el guard de `lift_arc_centres` solo mira la longitud de
+  la suma de los lifts, así que con dos arcos de cuerdas distintas la suma puede quedar **paralela
+  a una de las cuerdas** y el centro se queda en ella → la fila del radio de ese arco sigue vacía →
+  su dimensión de radio puede volver a ser rechazada. El guard tiene que medir la distancia del
+  centro movido a **cada** cuerda. Y el lookup por centro es O(N²) en un camino que corre en cada
+  solve: hay que ponerlo en lineal.
+- **#23865** (`brief-23865-coderabbit.md`): el test de "paso del editor" compara contra la lista
+  **viva** de parámetros ganados; un paso de **redo** guarda los parámetros como estaban antes
+  del undo (puede tener más), así que el test falla, el paso se queda con el rollback temporal y un
+  Redo posterior restaura el rollback del editor en vez del estado del diseño. El test tiene que
+  usar los parámetros que **el paso** tiene por encima de `pinned`.
+
+El hilo del kernel en #23859 ya está **respondido y resuelto** (mismo motivo que en #23548:
+`crates/sketch` no está en la lista `CRATES` de `app-geometry`).
+
+Después: **#23859**: responder y resolver los dos hilos válidos cuando el agente termine.
+**#23865**: igual, con su hilo Major.
+
+Y luego:
+
+1. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
    está en `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`. La cola anterior está
    agotada; el scout está en `/tmp/opencode/candidates-2026-11-28.md`.
-4. **Slots**: cerrar los de 9223 y 21119 cuando sus PRs estén verdes (`bash bin/close-slot.sh`).
+2. **Slots**: cerrar los de 9223 y 21119 cuando sus PRs estén verdes (`bash bin/close-slot.sh`).
    Los worktrees y los targets ocupan ~118 GB: `/home/user/solidcraft-wt/{issue-9223,issue-21119}` y
    `~/.local/share/solidcraft-orch/targets/{slot-9223,slot-21119,scratch9223,red-21119,triage}`.
 
