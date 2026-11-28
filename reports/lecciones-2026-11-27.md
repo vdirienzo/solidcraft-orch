@@ -369,3 +369,26 @@ editor lo tiene; un paso del usuario tiene otro `Arc` con el mismo contenido).
 traía "measure it, do not trust it blindly"). Cuando el agente la desmiente y encuentra la
 verdad, el arreglo sale mejor que con la pista: además de content matching, el mismo criterio
 resuelve el caso del OK, donde el documento del editor ya no era alcanzable por puntero.
+
+## 30. Un token pesado huérfano para la caja entera (y nadie se da cuenta)
+
+El agente de #23859 tomó el token de la fase pesada a las 22:20Z y **murió en silencio** sin
+liberarlo. El token queda con la edad del que lo tomó, así que el `--reap` por edad (180 min) no lo
+aparta: **todos los agentes que piden el token se quedan esperando**, y como el síntoma es "el
+build no avanza", parece que la máquina está ocupada.
+
+**Lección.** Cuando un subagente muere, el orquestador tiene que mirar los locks, no solo el
+worktree:
+
+```bash
+bash bin/slot-lock.sh --list          # quién tiene cada token y desde cuándo
+bash bin/slot-lock.sh --heavy --status # 0 = libre, 1 = tomado
+# el dueño está muerto:
+cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid; ps -p <pid> >/dev/null || echo muerto
+bash bin/slot-lock.sh --heavy --release
+```
+
+El criterio de "¿el dueño está vivo?" no puede ser el pid del script que tomó el token (ese script
+sale de inmediato: por eso el reap actual es por EDAD). La señal fiable sería un *heartbeat* que el
+agente actualice mientras trabaja; hoy no lo hay, así que la regla es: **un token tomado hace más
+de una hora y sin build corriendo es un token huérfano, y se libera a mano**.
