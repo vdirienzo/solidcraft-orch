@@ -1,128 +1,122 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-11-28
+Actualizado: 2026-11-28 (final del día, sesión larga)
+
+Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
+ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
+`bash bin/orch-state.sh`; los hallazgos, en `reports/`; los briefs, en
+`~/.local/share/solidcraft-orch/briefs/`.
+
+## Cómo arrancar una sesión (el prompt exacto)
+
+Pega esto, en una sesión cuyo directorio de trabajo sea `/home/user/Projects/solidcraft-orch/solidcraft-orch`:
+
+```
+Eres el ORCHESTRADOR de SolidCraft: elijas issues de tangency-labs/solidcraft, los arreglas con
+subagentes y abres PRs en el fork vdirienzo/solidcraft. Un issue a la vez. Todo el trabajo pesado
+va en subagentes; el contexto de aquí se mantiene limpio.
+
+Lee, en este orden:
+  1. /home/user/Projects/solidcraft-orch/solidcraft-orch/HANDOFF.md   (este fichero)
+  2. /home/user/.local/share/solidcraft-orch/state/ORCH-PLAN.md      (el estado vivo)
+  3. /home/user/Projects/solidcraft-orch/solidcraft-orch/RULES.md    (las reglas del orquestador)
+  4. los briefs en ~/.local/share/solidcraft-orch/briefs/             (el trabajo de cada agente)
+
+Y ejecuta:
+  bash bin/rules-verdict.sh          # ¿movió upstream sus reglas?
+  bash bin/test-all.sh --fast        # la suite del orquestador (40 casos)
+  bash bin/orch-state.sh             # slots, PRs y gates
+
+Luego continúa lo que quedó a medias (ver "PENDIENTE" más abajo), responde y resuelve los hilos de
+CodeRabbit que verifiques, y actualiza ORCH-PLAN.md y reports/lecciones-2026-11-27.md.
+
+Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear a `origin`.
+```
 
 ## Dónde estamos
 
-- **El análisis del 2026-11-21** está en `reports/analisis-orquestador-2026-11-21.md`: los
-  resultados reales (117 PRs, 88 mergeados), lo que estaba caído, las causas de fondo, los tokens
-  y la deuda. Lo que quedó pendiente está en sus §2 a §4.
-- **Las lecciones del 2026-11-22/23** están en `reports/lecciones-2026-11-22.md` (22 lecciones
-  con las mediciones) y **lo que hizo la sesion del 23-11** en
-  `reports/sesion-2026-11-23.md` (23 PRs mergeados en 48 h, el disco de 124 GB a 174 GB libres).
-- **El runtime ya no es hermes**: el agente de un slot es **opencode**
-  (`bin/dispatch-slot.sh` con el runtime de `bin/agent-env.sh`) y los crons son el **crontab del
-  usuario** (`bin/install-crontab.sh` los instala desde `bin/crons.txt`). `~/.hermes` no existe.
-  El README esta reescrito en ingles con el mapa de las piezas.
-- **La limpieza es del orquestador** (`bin/close-slot.sh`: target, worktree, brief y lock), no
-  del agente: el brief ya no le pide borrar su worktree (eso mataba el gate del propio slot).
-- **El gate es el CI del fork** (`GATE_MODE=fork-ci` en `$LOOP_DIR/config.env`). En el fork
-  `vdirienzo/solidcraft`: solo `ci.yml` activo (los otros 16 workflows de upstream estan
-  apagados con `gh workflow disable`). **Ojo: los Actions del fork hay que habilitarlos en la
-  web** (si estan apagados, el despacho responde `422 Actions has been disabled for this
-  repository` y las corridas mueren con "runner shutdown": no son fallos de codigo). Para
-  volver a compilar en esta maquina: `GATE_MODE=local`.
-- **El loop esta PAUSADO** (`bash bin/loop-pause.sh pause`): el bloque del crontab salio y
-  quedo la marca `locks/loop-paused`. Para volver: `bash bin/loop-pause.sh resume`.
-- **El kernel sigue pausado** (15 GB de RAM, un solo build pesado a la vez): `bin/issue-card.py`
-  marca `kernel_cause` y `bin/prepare-slot.sh` sale con 6. Los dos issues que esperan al
-  kernel son el #18629 (solidcore#3352) y el #19690 (solidcore#3371).
-- **Las reglas** viven en upstream (`AGENTS.md`, `CONTRIBUTING.md`, `.agents/skills/`).
-  `RULES.md` solo apunta ahi y lista las reglas propias del orquestador.
-- **Un job vigila las reglas**: la automatización `solidcraft-rules-watch`
-  (`aut_2228f2ea80017aGM26OozSO5bM`) corre `bash bin/rules-verdict.sh` cada 6 h y deja el
-  veredicto en `state/rules-verdict.txt`. Trae OK / CAMBIÓ (con los ficheros que se movieron) /
-  NO SE PUDO COMPROBAR, y además comprueba que las rutas de upstream que citamos sigan existiendo
-  y que los briefs no citen rutas muertas. Si dice CAMBIÓ: `bash bin/rules-snapshot.sh --diff`,
-  revisar `RULES.md` y `prompts/`, y solo entonces `bash bin/rules-snapshot.sh --update`.
-- **El checkout local de upstream va al día**: `git merge --ff-only origin/main` en
-  `/home/user/Projects/solidcraft-orch`. Los agentes leen código ahí.
-- El estado vivo (slots, PRs, gates) **no** esta en este archivo: sale de `bin/orch-state.sh`.
+### Los tres PRs
 
-## Cómo arrancar
-
-```bash
-cd ~/.local/share/solidcraft-orch   # es este repo (un symlink)
-bash bin/preflight.sh               # qué le falta a la máquina (opencode, gh, el PATH del crontab)
-bash bin/rules-sync.sh              # exit 1 + lista = upstream movió reglas: leerlas antes de despachar
-bash bin/rules-verdict.sh           # el mismo check como un veredicto (lo corre el job de las 6 h)
-bash bin/test-all.sh --fast         # 0 fallos antes de tocar nada
-bash bin/loop-pause.sh status       # ¿pausado o corriendo?
-crontab -l | grep -c solidcraft     # los crons del loop; si faltan: bash bin/install-crontab.sh
-bash bin/orch-state.sh              # slots, PRs y gates (NUNCA state.json entero)
-bash bin/slots.sh report            # cores, RAM y slots libres
-bash bin/wave.sh --dry-run          # qué haría la wave; el cron la corre cada 10 min
-```
-
-## Qué es este directorio
-
-La memoria del orquestador. **Todo el estado vive acá, no en el contexto de la sesión.**
-
-| Qué | Para qué | Cómo se lee |
+| PR | Qué es | Estado |
 |---|---|---|
-| `state/` → `state.json` | el estado por concepto; `state.json` se arma con `bin/merge-state.sh` | `bin/orch-state.sh <concepto>` |
-| `history.jsonl` | lo que se hizo, una línea por acción | `bin/orch-state.sh history 10` |
-| `RULES.md` | el puntero a las reglas de upstream y las propias | entero (es corto) |
-| `rules-snapshot/` | los hashes de las reglas de upstream | `bin/rules-sync.sh` |
-| `prompts/` | la plantilla del brief y el brief de cada slot | por issue |
-| `logs/` | evidencia; el turno del agente en `<N>-wave.log` y sus eventos en `<N>-wave.jsonl` | por issue |
-| `locks/` | los locks por slot | `bin/slot-lock.sh --list` |
-| `reports/` | las mediciones y los análisis | por fecha |
+| **#23431** | el OK del editor de features con un parámetro nuevo (#9223) | **FUSIONADO** 2026-11-28T07:28:09Z (`aa015c806c`) |
+| **#23548** | el radio de un semicírculo exacto (#21119) | **FUSIONADO** 2026-11-28T18:11:42Z (`f10bbad842dc`), por la cola de merge: el maintainer puso `approved-for-ci` y `ready to merge`. Los 5 hilos de CodeRabbit están **respondidos y resueltos** |
+| **#23672** | el Cancel y el Undo del seguimiento de #9223 | abierto, **listo para revisión**, el maintainer puso `approved-for-ci` → **CI pesado verde** (`ci success`, `Native Linux tests: success`) |
+| **#23859** | seguimiento de #23548: la redundancia se juzga en una base y una pose | abierto, **listo para revisión**, 1 commit, 4 ficheros. Le falta: CI verde y el hilo de CodeRabbit |
 
-## Las herramientas
+- El issue **#9223** está CERRADO (lo cerró el merge de #23431).
+- El issue **#21119** está CERRADO (lo cerró el merge de #23548).
+- El merge de #23548 se llevó **sin** los arreglos de CodeRabbit (el bot de la cola fusionó a las
+  17:26, y el arreglo llegó a la rama a las 18:0x): por eso el seguimiento es **#23859**.
 
-```bash
-bash bin/orch-state.sh issue 10134                    # todo lo que se sabe de un issue
-bash bin/verify-pr.sh 9843                            # un PR en una llamada (0 ok, 1 falla, 6 no se sabe)
-bash bin/prepare-slot.sh <issue>                      # lock, claim, worktree y brief
-bash bin/dispatch-slot.sh <issue>                     # arranca el opencode del slot
-bash bin/close-slot.sh <issue> [pr]                   # limpia el slot cuando el PR ya está arriba
-bash bin/slot-lock.sh --slot N --reap --older-than 60 # un lock huérfano (edad y dueño, nunca el PID)
-bash bin/slot-lock.sh --heavy --take --wait 3600      # el turno del build pesado (uno a la vez)
-export CARGO_TARGET_DIR=$(bash bin/slot-target-dir.sh --slot N)   # nunca hardcodear la ruta
-bash bin/gate.sh <issue> <sha>                        # el gate del slot; el veredicto está en
-                                                      # $LOOP_DIR/gates/<slot>/scope.verdict
-```
+### El trabajo a medias (PENDIENTE)
 
-La sesión de opencode de un slot se encuentra con `opencode session list` (título `issue-N`).
-No se retoma con `--continue`/`--session` una sesión con el cache frío (`CONTRIBUTING.md` de
-upstream): el turno nuevo arranca del brief y de lo que ya está en el fork.
+1. **#23859**: esperar el CI (babysit:
+   `python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait 23859 --until green --sha 9021831fe1`)
+   y, cuando CodeRabbit revise, responder y resolver sus hilos como se hizo en #23548.
+2. **#23672**: el subagente está arreglando el hallazgo de CodeRabbit (reescribe por contenido un
+   paso de undo del usuario). Su trabajo está **sin commitear** en
+   `/home/user/solidcraft-wt/issue-9223` (`crates/engine/src/lib.rs` + el test RED en
+   `crates/engine/src/computed_commands_tests.rs`). Si el subagente muere, el brief para reanudarlo
+   es `~/.local/share/solidcraft-orch/briefs/brief-23672-fix2.md` y el parche del test RED está en
+   `/tmp/opencode/23672-red-test.patch`.
+3. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
+   está en `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`. La cola anterior está
+   agotada; el scout está en `/tmp/opencode/candidates-2026-11-28.md`.
+4. **Slots**: cerrar los de 9223 y 21119 cuando sus PRs estén verdes (`bash bin/close-slot.sh`).
+   Los worktrees y los targets ocupan ~118 GB: `/home/user/solidcraft-wt/{issue-9223,issue-21119}` y
+   `~/.local/share/solidcraft-orch/targets/{slot-9223,slot-21119,scratch9223,red-21119,triage}`.
 
-## La máquina
+### El job de las reglas
 
-12 cores, 15 GB de RAM, 421 GB en `/home`.
+- Automatización `solidcraft-rules-watch` (`aut_2228f2ea80017aGM26OozSO5bM`): cada 6 h (cron
+  `17 */6 * * *`, tz America/Sao_Paulo) corre `bash bin/rules-verdict.sh` y deja el veredicto en
+  `~/.local/share/solidcraft-orch/state/rules-verdict.txt`. **Ya corrió y dijo OK.**
+- Veredicto = OK / CAMBIÓ (con los ficheros y el diff stat) / NO SE PUDO COMPROBAR, más dos
+  comprobaciones mecánicas: las rutas de upstream que citamos existen, y los briefs citan rutas
+  vivas.
+- Cuando diga CAMBIÓ: `bash bin/rules-snapshot.sh --diff`, revisar `RULES.md` y `prompts/`, y solo
+  entonces `bash bin/rules-snapshot.sh --update`.
 
-- `implement_slots` lo decide `bin/slots.sh` según los cores y la RAM libres (hoy manda la RAM).
-- **Un build pesado a la vez**, con `nice`. Los techos de memoria del slot y del gate salen de la
-  política de la máquina (`$LOOP_DIR/config.env`: `SLOT_MEMORY_MAX`, `GATE_MEMORY_MAX`).
-- **El kernel no se compila acá**: se vetan los issues de `crates/kernel` y `solidcore/`.
-  Upstream sí acepta trabajo de kernel; el veto es nuestro, por la máquina.
-- El agente tiene techo de tiempo: `AGENT_TIMEOUT_MIN` (180 min si `config.env` no dice otra
-  cosa), que `bin/dispatch-slot.sh` aplica con `timeout`.
+### Lo que esta sesión cambió de verdad
 
-## Sobre los tokens
+- Las **reglas locales** están alineadas con la ola de upstream del 25 y 28 de noviembre (RULES.md,
+  README.md, `prompts/agent-brief.md`): el gate local es `cargo xtask fast --base origin/main` +
+  `cargo xtask app-geometry` + los path-gates que toque; el draft de reclamo lleva el número del
+  issue en el título y el PR listo no; la media solo si el cambio se ve en la UI o cambia cómo se ve
+  el modelo; `Test change:` solo si el diff toca fuente del kernel y cambia un test existente.
+- El **tooling** (`bin/paths.sh`, 24 scripts, `bin/pipeline.py` llamando al parser de upstream,
+  `verify-pr.sh`, `gate.sh`, los prompts de `loop/`) está alineado; la suite del orquestador está
+  **40/40 verde**.
+- El **/tmp** de la caja (tmpfs de 7,7 GB) estaba lleno y rompía builds: ya no.
+- Dos **citas rotas** que el veredicto encontró y se corrigieron (`skills/solidcraft-contributing/`
+  → `.agents/skills/…`; `crates/ui-egui/src/feature_highlight_tests.rs` → dentro de `viewport.rs`).
 
-El costo no es el brief: es que cada resultado de herramienta queda en el contexto y se reenvía
-en cada turno. Llamadas independientes en un mismo turno, filtrar en el origen (un resultado de
-más de ~10 KB es un comando que no filtró) y leer el estado por partes. Al agente no se le manda
-lo que puede leer en disco (`AGENTS.md`, las skills): se le manda el issue, el diagnóstico, los
-números medidos y las decisiones. Más en `docs/costo-de-tokens.md`.
+## Los briefs (qué lee cada agente)
 
-## Lo que la sesión del 23-11 dejó aprendido (las cinco que más costaron)
+En `~/.local/share/solidcraft-orch/briefs/` (este repo los enlaza, así que se ven también aquí):
 
-1. **El cuerpo de un PR se pega con el PATCH de la API**, nunca con `--body @fichero`
-   (eso deja la cadena literal como cuerpo y el check "Defaults line check" cae):
-   `gh api -X PATCH repos/tangency-labs/solidcraft/pulls/<n> -F body=@<fichero>`, y
-   después se relee (`gh pr view <n> --json body --jq .body | head -3`).
-2. **No se cierra un slot mientras su agente trabaja**: el orquestador le borró el worktree a
-   un agente dos veces y le abortó el `cargo test`. Se cierra cuando el agente ha reportado.
-3. **Un `signal 9` no es un error del cambio**: es la caja (15 GB, un build pesado a la vez).
-   Se reintenta cuando la caja está descargada, y el token pesado se toma ANTES de compilar.
-4. **`gh issue view --comments` no funciona en este repo** (GraphQL "Projects (classic)"): se
-   lee con la API REST (`gh api repos/.../issues/<n>/comments`, `/pulls/<n>/reviews`,
-   `/issues/<n>/timeline`).
-5. **Una condición del maintainer es trabajo, no una nota**: el #20898 exigía un paso de
-   formato pendiente más un test de diseño guardado, y el #21219 un paso de formato para las
-   tangencias viejas. Sin las dos cosas, el PR no entra en la cola por más verde que esté.
+| brief | para qué |
+|---|---|
+| `brief-22983-triage.md` | **el siguiente**: triage + reclamo de #22983 (`snapshot` ignora el `pbr`) |
+| `brief-23672-fix2.md` | reanudar el arreglo del hallazgo de CodeRabbit en #23672 |
+| `brief-21119-coderabbit.md` | el arreglo ya hecho en #23548 (su contenido explica el de #23859) |
+| `brief-9223-*.md`, `brief-10830.md`, `brief-14305*.md` | los ciclos ya cerrados: sirven de patrón |
 
-El detalle con las mediciones está en `reports/lecciones-2026-11-22.md` (§2.4: L16 a L22).
+La plantilla general está en `prompts/agent-brief.md` (el orquestador la rellena por issue).
+
+## Lo que sobrevive al final de una sesión
+
+| Qué | Dónde |
+|---|---|
+| el estado vivo | `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y `bash bin/orch-state.sh` |
+| el veredicto de las reglas | `~/.local/share/solidcraft-orch/state/rules-verdict.txt` |
+| los briefs | `~/.local/share/solidcraft-orch/briefs/` (NO en `/tmp`: se pierden) |
+| el trabajo de un subagente que muere | su worktree (y `git diff > /tmp/...patch` como red) |
+| las ramas y los PRs | el fork (`vdirienzo/solidcraft`) |
+| las lecciones | `reports/lecciones-2026-11-27.md` (27 a 28-11) |
+
+## Lo que NO sobrevive
+
+El chat, y los worktrees/targets de los slots cerrados (el disco: mira `df /home` y
+`df /tmp` antes de empezar; el tmpfs de 7,7 GB se llena rápido).
