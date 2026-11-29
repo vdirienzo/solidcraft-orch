@@ -427,3 +427,44 @@ artefacto. Cuando una clave de primer nivel es un escalar (no un cubo), `state-s
 se edita el fichero del grupo a mano y se reconstruye con `--force`. La regla del README se
 cumple: *el estado tiene que ser cierto, no completo* — un artefacto con una clave inventada es un
 estado roto, y `merge-state.sh --check` lo dice (rc distinto de 0) si se mira.
+
+## 33. Un issue puede traer dos mitades: una es un bug y la otra es una decisión de producto
+
+#22983 traía dos cosas en un solo issue: `snapshot` ignoraba el `pbr` (los dos PNG salían byte a
+byte iguales) y `render` sin setup dibujaba el metal casi negro. La primera tiene una regla
+comprobable ("la imagen tiene que cambiar cuando cambia la apariencia"); la segunda es la
+iluminación por defecto documentada (`docs/render-opaque-pbr.md:169-179`: tres luces fijas, sin
+entorno) y lo que el issue pide es un entorno o una opción nueva: una decisión de producto.
+
+**Lección.** El triage tiene que **decidir el alcance con evidencia y decirlo**, no arreglar "el
+issue entero". Las tres pruebas que lo resolvieron aquí, y que sirven para cualquier issue con
+varias caras:
+1. **¿Hay una regla comprobable?** ("la imagen cambia cuando cambia la apariencia"). Si la hay,
+   es un bug; si no, es una decisión.
+2. **¿Lo documenta upstream?** Un comportamiento documentado (`docs/…`) no es un defecto: es el
+   contrato, y cambiarlo es un cambio de default, no un arreglo.
+3. **¿Lo pidió un maintainer?** El issue tenía 0 comentarios y la etiqueta `needs-triage`: nadie
+   pidió la mitad grande. El precedente del repo (#21976, del mismo reporter) es pedir la
+   decisión de la mirada **antes** de abrir un PR.
+
+Y el arreglo se queda con la mitad pequeña: menos superficie, menos riesgo de que el maintainer
+lo rechace entero, y el issue se cierra igual.
+
+## 34. La guardia más fuerte de un cambio de dibujo es el hash de lo que NO tiene que cambiar
+
+El arreglo de #22983 (el acabado PBR llega a la imagen) llevaba dos reglas: la imagen **con**
+acabado cambia, y la imagen **sin** acabado es byte a byte la de antes (`13c3b001…`, el mismo
+sha256). La segunda es la que hace Valuable el arreglo: sin ella, "cambia" podría ser "cambia
+por lo que sea" (una diferencia de un píxel, un cambio de tono, un antialiasing distinto).
+
+**Lección.** Cuando el cambio toca lo que se ve, la prueba tiene que tener **las dos mitades**: la
+que cambia y la que no. Y la que no cambia se mide con el **hash del fichero entero**, no con una
+comparación tolerante: los bytes idénticos de antes y después son la prueba más difícil de
+discutir. En un comando que dibuja, esa medición sale de un `sha256sum` de dos ficheros, no de
+una aserción: vale la pena ponerla en el cuerpo del PR (el revisor la puede repetir en un
+segundo).
+
+Y de paso, una regla del repo que ya estaba escrita y que el issue no citaba: el propio archivo
+de test del comando lo dice (*"a snapshot that quietly ignored an option would be a lie about the
+design"*, `apps/solidcraft-cli/tests/snapshot_appearance.rs`). **El archivo de test del área suele
+contener la regla del producto**: leerlo ANTES de decidir el alcance del issue.

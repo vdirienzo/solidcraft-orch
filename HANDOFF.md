@@ -156,7 +156,7 @@ La plantilla general está en `prompts/agent-brief.md` (el orquestador la rellen
 | los briefs | `~/.local/share/solidcraft-orch/briefs/` (NO en `/tmp`: se pierden) |
 | el trabajo de un subagente que muere | su worktree (y `git diff > /tmp/...patch` como red) |
 | las ramas y los PRs | el fork (`vdirienzo/solidcraft`) |
-| las lecciones | `reports/lecciones-2026-11-27.md` (32 lecciones a 29-11) |
+| las lecciones | `reports/lecciones-2026-11-27.md` (34 lecciones a 29-11) |
 
 ## Lo que NO sobrevive
 
