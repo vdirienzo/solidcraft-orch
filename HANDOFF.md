@@ -60,19 +60,23 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE
 
-1. **Ciclo 5 — #22983: el implementador está en marcha** (sesión `ses_dd9c156e0ffecm7amRDrHKbSxY`).
+1. **Ciclo 5 — #22983: el PR #24062 está LISTO PARA REVISIÓN** (head `4230c70800`).
    - El **triage ya está hecho**: el síntoma se reproduce exacto en `main` (`0a57c2ca86`, v0.52.0) y
      el alcance es **solo la mitad del `snapshot`** (el bug); la del `render` casi negro es una
      decisión de producto. Informe: `/tmp/opencode/findings-22983.md`.
-   - El **reclamo ya está publicado**: draft PR **#24062**, `claim-verify.sh` exit 0.
-   - Worktree: `/home/user/solidcraft-wt/issue-22983` (rama `fix-22983`). Brief del implementador:
-     `~/.local/share/solidcraft-orch/briefs/brief-22983-fix.md` (RED primero en
-     `apps/solidcraft-cli/tests/snapshot_appearance.rs`; gate local `cargo xtask fast --base
-     origin/main` + `cargo xtask app-geometry`). Informe: `/tmp/opencode/findings-22983-fix.md`.
-   - Cuando termine: **pasarlo a listo** (`gh pr ready 24062`), quitarle el `(#22983)` del título,
-     el cuerpo con `Fixes #22983` + `Changes a default: no`, **media** (antes/después del snapshot
-     con la placa metálica) en la rama `pr-media-22983` del fork, `evidence/22983/`, y responder los
-     hilos de CodeRabbit.
+   - El **arreglo está hecho** (2 commits, 9 ficheros, +215/−30): el acabado viaja con su `look`
+     (`SceneMesh` lo lleva, el motor lo llena, la captura lo mete en la paleta y el shader acaba
+     solo las caras que lo tienen). La imagen **sin** acabado es byte a byte la de antes. Informe:
+     `/tmp/opencode/findings-22983-fix.md`.
+   - Gate local verde: `cargo xtask fmt --check`, `cargo xtask app-geometry` y `cargo xtask fast
+     --base origin/main` (los 18 fallos son preexistentes, medidos en la base).
+   - **Falta**: el CI de upstream (corre ahora) y **responder/resolver los hilos de CodeRabbit**
+     cuando revise (0 hilos al cierre de esta sesión). El título ya no lleva el `(#22983)` (es lo
+     que pide la regla para el PR listo) y el cuerpo tiene `Fixes #22983` + `Changes a default: no`
+     + `## Change` + `## Validation` + la media (`pr-media-22983`, `evidence/22983/`).
+   - Worktree: `/home/user/solidcraft-wt/issue-22983` (rama `fix-22983`). El slot sigue vivo con
+     su lock: **cerrarlo con `bash bin/close-slot.sh 22983 24062`** cuando el PR esté verde y los
+     hilos resueltos.
 2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
    locks se soltaron, 78 GB liberados. Y los restos de los ciclos cerrados también: los worktrees
    `red-21119`, `main-9223`, `main-wt` y `prmedia`, y los targets `scratch9223` (39 GB) y
