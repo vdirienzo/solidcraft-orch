@@ -468,3 +468,25 @@ Y de paso, una regla del repo que ya estaba escrita y que el issue no citaba: el
 de test del comando lo dice (*"a snapshot that quietly ignored an option would be a lie about the
 design"*, `apps/solidcraft-cli/tests/snapshot_appearance.rs`). **El archivo de test del área suele
 contener la regla del producto**: leerlo ANTES de decidir el alcance del issue.
+
+## 35. Un subagente que "termina" sin hacer nada: dos veces es una sesión muerta, no un problema del prompt
+
+El arreglo del hallazgo de CodeRabbit de #22983 (una línea: `own_entry` que devuelve `Option`) lo
+tomó un subagente que **terminó dos veces sin responder y sin hacer nada**: el worktree limpio, la
+rama del fork sin commits, ningún informe. Un segundo turno en la **misma** sesión (que seguía
+"caliente") tampoco tocó el disco: la sesión estaba muerta, no el prompt.
+
+**Lección.** Cuando un subagente termina sin respuesta, el trabajo se mira **en el worktree y en
+el fork**, nunca en su palabra: `git log` del worktree, `git ls-remote --heads fork <rama>` y la
+existencia del informe. Y hay dos turnos distintos:
+- **Si el trabajo está a medias** (commits, parches, un RED): la sesión se puede continuar (el
+  contexto sigue caliente) o se rescata el worktree. La lección 26.
+- **Si no hay nada** (ni un commit, ni un fichero): la sesión está muerta. Un turno más en ella no
+  la revive: **una sesión nueva**, con un prompt **autocontenido** (el código y el arreglo en el
+  propio prompt, no "lee el brief y hazlo"), porque una sesión nueva no carga un historial roto.
+
+Y el prompt autocontenido es la regla general: cuando el trabajo es pequeño, **pega el código y el
+cambio en el prompt**. Un brief de 120 líneas que el agente tiene que leer, interpretar y aplicar
+es una fuente de fallos; el mismo contenido en el prompt, directo, es una fuente de menos. El
+brief sigue siendo el documento (para la próxima sesión y para el repositorio), pero el prompt
+lleva lo que el agente necesita para empezar a trabajar ya.
