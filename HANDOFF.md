@@ -60,23 +60,23 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE
 
-1. **Ciclo 5 — #22983: el PR #24062 está LISTO PARA REVISIÓN** (head `4230c70800`).
+1. **Ciclo 5 — #22983: el PR #24062 está VERDE y espera al maintainer.**
    - El **triage ya está hecho**: el síntoma se reproduce exacto en `main` (`0a57c2ca86`, v0.52.0) y
      el alcance es **solo la mitad del `snapshot`** (el bug); la del `render` casi negro es una
      decisión de producto. Informe: `/tmp/opencode/findings-22983.md`.
-   - El **arreglo está hecho** (2 commits, 9 ficheros, +215/−30): el acabado viaja con su `look`
-     (`SceneMesh` lo lleva, el motor lo llena, la captura lo mete en la paleta y el shader acaba
-     solo las caras que lo tienen). La imagen **sin** acabado es byte a byte la de antes. Informe:
+   - El **arreglo está hecho** (3 commits, 11 ficheros): el acabado viaja con su `look` (`SceneMesh`
+     lo lleva, el motor lo llena, la captura lo mete en la paleta y el shader acaba solo las caras
+     que lo tienen). La imagen **sin** acabado es byte a byte la de antes. Informe:
      `/tmp/opencode/findings-22983-fix.md`.
-   - Gate local verde: `cargo xtask fmt --check`, `cargo xtask app-geometry` y `cargo xtask fast
-     --base origin/main` (los 18 fallos son preexistentes, medidos en la base).
-   - **Falta**: el CI de upstream (corre ahora) y **responder/resolver los hilos de CodeRabbit**
-     cuando revise (0 hilos al cierre de esta sesión). El título ya no lleva el `(#22983)` (es lo
-     que pide la regla para el PR listo) y el cuerpo tiene `Fixes #22983` + `Changes a default: no`
-     + `## Change` + `## Validation` + la media (`pr-media-22983`, `evidence/22983/`).
-   - Worktree: `/home/user/solidcraft-wt/issue-22983` (rama `fix-22983`). El slot sigue vivo con
-     su lock: **cerrarlo con `bash bin/close-slot.sh 22983 24062`** cuando el PR esté verde y los
-     hilos resueltos.
+   - El **hallazgo de CodeRabbit** (una paleta llena no puede darle su acabado a la entrada 0) está
+     **arreglado, respondido y resuelto**: `7a42929d02`.
+   - **CI verde con los tests pesados**: "ci success; 0 failed, 0 pending; heavy tests success; 0
+     unresolved threads; labels: approved-for-ci". `mergeable_state: clean`. **No fusionamos, no
+     encolamos y no pedimos `ready to merge`**: eso es del maintainer.
+   - **El slot está CERRADO** (29-11): worktree, target y lock fuera. Queda el target tibio
+     `targets/triage` (la caché caliente de la caja: el siguiente ciclo ahorra ~17 min de build).
+   - **Lo que sigue**: esperar la fusión (la cola del repo fusiona en minutos cuando el maintainer
+     pone `ready to merge`) y comprobar el estado del PR antes de darlo por fusionado.
 2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
    locks se soltaron, 78 GB liberados. Y los restos de los ciclos cerrados también: los worktrees
    `red-21119`, `main-9223`, `main-wt` y `prmedia`, y los targets `scratch9223` (39 GB) y
