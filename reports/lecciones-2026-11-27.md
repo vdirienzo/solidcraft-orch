@@ -392,3 +392,38 @@ El criterio de "¿el dueño está vivo?" no puede ser el pid del script que tom�
 sale de inmediato: por eso el reap actual es por EDAD). La señal fiable sería un *heartbeat* que el
 agente actualice mientras trabaja; hoy no lo hay, así que la regla es: **un token tomado hace más
 de una hora y sin build corriendo es un token huérfano, y se libera a mano**.
+
+## 31. Un slot que ya está fusionado no se cierra solo: ocupa 78 GB hasta que alguien lo cierra
+
+El 29-11 el disco de `/home` estaba al 93% (32 GB libres) con **los dos slots de los ciclos 3 y 4
+sin cerrar**, aunque sus tres PRs cada uno estaban fusionados y con todos los hilos resueltos. Los
+targets de los slots (`slot-9223` 44 GB, `slot-21119` 33 GB) y los worktrees (1,6 GB) seguían
+ocupando 78 GB que el siguiente ciclo necesitaba: un triage con un build de la CLI no cabe.
+
+**Lección.** El cierre de un slot (`bin/close-slot.sh <issue>`) es del orquestador y no lo hace
+nadie solo: la wave de la cron es lo que lo hace, y en esta caja la cron no está instalada. Al
+arrancar una sesión, comparar los slots del estado con los PRs de `gh pr list --state all` y
+cerrar los que ya están fusionados. Y antes de sprawling: `df -h /home` (el tmpfs de `/tmp` son
+7,7 GB y se llena primero).
+
+El detalle que importa: `close-slot.sh` con el número de PR pide el veredicto delArbitro del
+reclamo, que para un PR ya fusionado responde "el issue está libre" (nadie lo menciona: está
+cerrado) — sale 0 y el slot se cierra. Con un PR fusionado **no** hay que pasar el número: el
+script lo anotaría como "open" en el estado, y una entrada vieja (un PR fusionado que dice
+"open") cuesta más que una que falta.
+
+## 32. `state-set.py` no puede escribir una clave de primer nivel que es un escalar
+
+`python3 bin/state-set.py updated_at updated_at '"2026-11-29T07:15:00Z"'` **no** escribe el
+`updated_at` del estado: el script supone que cada concepto es un cubo (`data[concept][key]`) y
+escribe `{"updated_at": {"updated_at": "..."}}`. El artefacto queda con una clave nueva ("meta") que
+no está en el manifiesto, y el merge se niega a pisarlo ("state.json tiene claves que NO están en
+state/"). El arreglo es a mano: `state/meta.json` con `{"updated_at": "<iso>"}` (el grupo **meta**
+guarda la clave de primer nivel **plana**, no en un cubo) y después `bash bin/merge-state.sh
+--force` (el artefacto se reconstruye desde `state/`, que es la verdad).
+
+**Lección.** El estado se escribe por concepto y `state/` es la verdad: `state.json` es el
+artefacto. Cuando una clave de primer nivel es un escalar (no un cubo), `state-set.py` no sirve:
+se edita el fichero del grupo a mano y se reconstruye con `--force`. La regla del README se
+cumple: *el estado tiene que ser cierto, no completo* — un artefacto con una clave inventada es un
+estado roto, y `merge-state.sh --check` lo dice (rc distinto de 0) si se mira.

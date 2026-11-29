@@ -1,6 +1,7 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-11-29 (final de la noche larga del 28)
+Actualizado: 2026-11-29 (sesión del 29, la que cerró los slots de la noche del 28 y abrió el
+ciclo 5)
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -45,28 +46,32 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 | **#23672** | el Cancel y el Undo del seguimiento de #9223 | **FUSIONADO** 2026-11-28T19:19:41Z (`021dbc53fa5c`). Su hilo: respondido y resuelto |
 | **#23859** | seguimiento de #23548: la redundancia en una base y una pose | **FUSIONADO** 2026-11-28T21:27:12Z (`d307c6d1a6`). Sus 3 hilos: respondidos y resueltos |
 | **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | **FUSIONADO** 2026-11-28T23:18:11Z (`05ba7e6119`), **con el arreglo del hallazgo Major dentro** (el arreglo se pusheó antes de la fusión). Hilo respondido y resuelto |
-| **#23966** | seguimiento de #23859: el lift de un centro compartido sale de cada cuerda | abierto, **listo para revisión**, los dos hallazgos válidos **arreglados y pusheados** (`6ef625bbcb`) |
+| **#23966** | seguimiento de #23859: el lift de un centro compartido sale de cada cuerda | **FUSIONADO** 2026-11-29T04:03:09Z (`fix-21119`). Sus 2 hilos: respondidos y resueltos |
 
 - Los issues **#9223** y **#21119** están CERRADOS.
-- **Cinco merges y un seguimiento**: la cola de merge del repo fusiona en minutos desde que el
+- **Seis merges y cero PRs abiertos**: la cola de merge del repo fusiona en minutos desde que el
   maintainer pone `approved-for-ci` y `ready to merge`, y se lleva lo que haya en la rama en ese
   momento. Los arreglos de la revisión llegaron después: por eso hay seguimientos.
-- **Todos los hilos de CodeRabbit de los cinco PRs están respondidos y resueltos** (0 sin resolver
-  en #23548, #23672, #23859, #23865). Dos de cada tres NO aplican y la respuesta enseña el motivo:
-  `crates/sketch` está fuera de la lista `CRATES` de `cargo xtask app-geometry` (y el ledger no
-  tiene una línea de `crates/sketch`), y ese check excluye el código de test.
+- **Todos los hilos de CodeRabbit de los seis PRs están respondidos y resueltos** (0 sin resolver
+  en los seis, verificado el 29-11 con la API de GraphQL de los `reviewThreads`). Dos de cada tres
+  NO aplican y la respuesta enseña el motivo: `crates/sketch` está fuera de la lista `CRATES` de
+  `cargo xtask app-geometry` (y el ledger no tiene una línea de `crates/sketch`), y ese check
+  excluye el código de test.
 
 ### PENDIENTE
 
-1. **#23966**: el CI ya está verde
-   (`python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait <pr> --until green --sha <sha>`)
-   y, cuando CodeRabbit revise, responder y resolver sus hilos como en los otros.
-2. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
-   está en `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`. La cola anterior está
-   agotada; el scout está en `/tmp/opencode/candidates-2026-11-28.md`.
-3. **Slots**: cerrar los de 9223 y 21119 cuando sus PRs estén verdes (`bash bin/close-slot.sh`).
-   Los worktrees y los targets ocupan ~118 GB: `/home/user/solidcraft-wt/{issue-9223,issue-21119}` y
-   `~/.local/share/solidcraft-orch/targets/{slot-9223,slot-21119,scratch9223,red-21119,triage}`.
+1. **Ciclo 5 — #22983**: el subagente de triage y reclamo está en marcha (sesión
+   `ses_dd9d9f4adffeHzA7jJ5Ri1prke`). Reproduce el síntoma en `main` con el CLI, decide el alcance
+   y, si el síntoma sigue ahí, reclama con un PR draft (`fix-22983`) y verifica el reclamo con
+   `bash bin/claim-verify.sh 22983 --our-pr <n>`. Informe en `/tmp/opencode/findings-22983.md`.
+   El brief: `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`.
+2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
+   locks se soltaron, 78 GB liberados (`/home` pasó de 93% a 73%, 110 GB libres).
+   Los targets viejos que quedan: `targets/scratch9223` (39 GB), `targets/triage` (11 GB, tibio:
+   reusarlo) y `targets/red-21119` (6 GB). `bin/gc-disk.sh` puede limpiarlos.
+3. **La cron del bucle NO está instalada** (`crontab -l` vacío): esta sesión ES el bucle. Si
+   quieres que el bucle siga solo entre sesiones: `bash bin/install-crontab.sh` (lee `bin/crons.txt`).
+   Ojo: con la cron instalada, la wave arranca agentes sola; el ciclo 5 ya tiene su subagente.
 4. **Token pesado huérfano**: si un subagente muere con el token tomado, el token queda huérfano y
    **toda la caja espera**: `bash bin/slot-lock.sh --list`, comprobar que el dueño está muerto
    (`cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid` y `ps -p <pid>`) y
@@ -84,7 +89,22 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 - Cuando diga CAMBIÓ: `bash bin/rules-snapshot.sh --diff`, revisar `RULES.md` y `prompts/`, y solo
   entonces `bash bin/rules-snapshot.sh --update`.
 
-### Lo que esta sesión cambió de verdad
+### Lo que esta sesión (29-11) cambió de verdad
+
+- **Los slots de los ciclos 3 y 4 están cerrados**: los worktrees y los targets se fueron (78 GB),
+  los locks sueltos y el estado sin slots ni PRs abiertos. `#23966` se fusionó a las 04:03Z, así
+  que la cola del 28 ya no tenía nada pendiente.
+- **Los 13 hilos de CodeRabbit de los seis PRs: 0 sin resolver** (comprobado uno a uno con la API
+  de GraphQL de los `reviewThreads`, no a ojo).
+- El **ciclo 5 (#22983)** está en marcha con un subagente de triage y reclamo.
+- El **estado** se limpió a mano: `state-set.py` no puede escribir `updated_at` (que es un escalar
+  y no un cubo) y dejó una clave inventada en el artefacto; se reparó editando `state/meta.json` y
+  reconstruyendo con `merge-state.sh --force`. La lección es la 32 de
+  `reports/lecciones-2026-11-27.md`.
+- La **suite del orquestador** está verde (35 pasaron, 0 fallaron, 5 saltadas con `--fast`) y el
+  **veredicto de las reglas** dice OK.
+
+### Lo que la sesión anterior (28-11) cambió de verdad
 
 - Las **reglas locales** están alineadas con la ola de upstream del 25 y 28 de noviembre (RULES.md,
   README.md, `prompts/agent-brief.md`): el gate local es `cargo xtask fast --base origin/main` +
@@ -104,9 +124,9 @@ En `~/.local/share/solidcraft-orch/briefs/` (este repo los enlaza, así que se v
 
 | brief | para qué |
 |---|---|
-| `brief-22983-triage.md` | **el siguiente**: triage + reclamo de #22983 (`snapshot` ignora el `pbr`) |
-| `brief-23859-coderabbit.md` | el arreglo de #23966 (el texto explica el hallazgo y la regla elegida) |
-| `brief-23865-coderabbit.md` | el arreglo de #23865 (el hallazgo Major del redo) |
+| `brief-22983-triage.md` | **el que está corriendo**: triage + reclamo de #22983 (`snapshot` ignora el `pbr`) |
+| `brief-23859-coderabbit.md` | el arreglo de #23966 (el texto explica el hallazgo y la regla elegida), ya hecho |
+| `brief-23865-coderabbit.md` | el arreglo de #23865 (el hallazgo Major del redo), ya hecho |
 | `brief-23672-fix2.md`, `brief-23672-coderabbit.md` | los arreglos de #23672, ya hechos |
 | `brief-21119-coderabbit.md` | el arreglo de #23859, ya hecho |
 | `brief-9223-*.md`, `brief-10830.md`, `brief-14305*.md` | los ciclos ya cerrados: sirven de patrón |
@@ -122,7 +142,7 @@ La plantilla general está en `prompts/agent-brief.md` (el orquestador la rellen
 | los briefs | `~/.local/share/solidcraft-orch/briefs/` (NO en `/tmp`: se pierden) |
 | el trabajo de un subagente que muere | su worktree (y `git diff > /tmp/...patch` como red) |
 | las ramas y los PRs | el fork (`vdirienzo/solidcraft`) |
-| las lecciones | `reports/lecciones-2026-11-27.md` (30 lecciones a 29-11) |
+| las lecciones | `reports/lecciones-2026-11-27.md` (32 lecciones a 29-11) |
 
 ## Lo que NO sobrevive
 
