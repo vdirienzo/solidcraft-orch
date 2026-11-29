@@ -66,9 +66,10 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
    `bash bin/claim-verify.sh 22983 --our-pr <n>`. Informe en `/tmp/opencode/findings-22983.md`.
    El brief: `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`.
 2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
-   locks se soltaron, 78 GB liberados (`/home` pasó de 93% a 73%, 110 GB libres).
-   Los targets viejos que quedan: `targets/scratch9223` (39 GB), `targets/triage` (11 GB, tibio:
-   reusarlo) y `targets/red-21119` (6 GB). `bin/gc-disk.sh` puede limpiarlos.
+   locks se soltaron, 78 GB liberados. Y los restos de los ciclos cerrados también: los worktrees
+   `red-21119`, `main-9223`, `main-wt` y `prmedia`, y los targets `scratch9223` (39 GB) y
+   `red-21119` (6 GB). `/home` pasó del 93% al **62% (154 GB libres)** y el tmpfs de `/tmp` del 38%
+   al 8%. Queda el target tibio `targets/triage` (11 GB, con el binario del CLI: reusarlo).
 3. **La cron del bucle NO está instalada** (`crontab -l` vacío): esta sesión ES el bucle. Si
    quieres que el bucle siga solo entre sesiones: `bash bin/install-crontab.sh` (lee `bin/crons.txt`).
    Ojo: con la cron instalada, la wave arranca agentes sola; el ciclo 5 ya tiene su subagente.
