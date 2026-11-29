@@ -60,11 +60,19 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE
 
-1. **Ciclo 5 — #22983**: el subagente de triage y reclamo está en marcha (sesión
-   `ses_dd9d9f4adffeHzA7jJ5Ri1prke`). Reproduce el síntoma en `main` con el CLI, decide el alcance
-   y, si el síntoma sigue ahí, reclama con un PR draft (`fix-22983`) y verifica el reclamo con
-   `bash bin/claim-verify.sh 22983 --our-pr <n>`. Informe en `/tmp/opencode/findings-22983.md`.
-   El brief: `~/.local/share/solidcraft-orch/briefs/brief-22983-triage.md`.
+1. **Ciclo 5 — #22983: el implementador está en marcha** (sesión `ses_dd9c156e0ffecm7amRDrHKbSxY`).
+   - El **triage ya está hecho**: el síntoma se reproduce exacto en `main` (`0a57c2ca86`, v0.52.0) y
+     el alcance es **solo la mitad del `snapshot`** (el bug); la del `render` casi negro es una
+     decisión de producto. Informe: `/tmp/opencode/findings-22983.md`.
+   - El **reclamo ya está publicado**: draft PR **#24062**, `claim-verify.sh` exit 0.
+   - Worktree: `/home/user/solidcraft-wt/issue-22983` (rama `fix-22983`). Brief del implementador:
+     `~/.local/share/solidcraft-orch/briefs/brief-22983-fix.md` (RED primero en
+     `apps/solidcraft-cli/tests/snapshot_appearance.rs`; gate local `cargo xtask fast --base
+     origin/main` + `cargo xtask app-geometry`). Informe: `/tmp/opencode/findings-22983-fix.md`.
+   - Cuando termine: **pasarlo a listo** (`gh pr ready 24062`), quitarle el `(#22983)` del título,
+     el cuerpo con `Fixes #22983` + `Changes a default: no`, **media** (antes/después del snapshot
+     con la placa metálica) en la rama `pr-media-22983` del fork, `evidence/22983/`, y responder los
+     hilos de CodeRabbit.
 2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
    locks se soltaron, 78 GB liberados. Y los restos de los ciclos cerrados también: los worktrees
    `red-21119`, `main-9223`, `main-wt` y `prmedia`, y los targets `scratch9223` (39 GB) y
@@ -125,7 +133,8 @@ En `~/.local/share/solidcraft-orch/briefs/` (este repo los enlaza, así que se v
 
 | brief | para qué |
 |---|---|
-| `brief-22983-triage.md` | **el que está corriendo**: triage + reclamo de #22983 (`snapshot` ignora el `pbr`) |
+| `brief-22983-fix.md` | **el que está corriendo**: el arreglo de #22983 (el `snapshot` no lee el `pbr`) |
+| `brief-22983-triage.md` | el triage de #22983 (medir y reclamar), ya hecho: el reclamo es el PR #24062 |
 | `brief-23859-coderabbit.md` | el arreglo de #23966 (el texto explica el hallazgo y la regla elegida), ya hecho |
 | `brief-23865-coderabbit.md` | el arreglo de #23865 (el hallazgo Major del redo), ya hecho |
 | `brief-23672-fix2.md`, `brief-23672-coderabbit.md` | los arreglos de #23672, ya hechos |
