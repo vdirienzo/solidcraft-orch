@@ -44,11 +44,11 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 | **#23548** | el radio de un semicírculo exacto (#21119) | **FUSIONADO** 2026-11-28T18:11:42Z (`f10bbad842dc`). 5 hilos de CodeRabbit: respondidos y resueltos |
 | **#23672** | el Cancel y el Undo del seguimiento de #9223 | **FUSIONADO** 2026-11-28T19:19:41Z (`021dbc53fa5c`). Su hilo: respondido y resuelto |
 | **#23859** | seguimiento de #23548: la redundancia en una base y una pose | **FUSIONADO** 2026-11-28T21:27:12Z (`d307c6d1a6`). Sus 3 hilos: respondidos y resueltos |
-| **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | abierto, **listo para revisión**, con `approved-for-ci`: **CI verde, suite pesada incluida**. El hallazgo Major de CodeRabbit **arreglado y pusheado** (`6e640ce80c`), hilo respondido y resuelto |
+| **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | **FUSIONADO** 2026-11-28T23:18:11Z (`05ba7e6119`), **con el arreglo del hallazgo Major dentro** (el arreglo se pusheó antes de la fusión). Hilo respondido y resuelto |
 | **#23966** | seguimiento de #23859: el lift de un centro compartido sale de cada cuerda | abierto, **listo para revisión**, los dos hallazgos válidos **arreglados y pusheados** (`6ef625bbcb`) |
 
 - Los issues **#9223** y **#21119** están CERRADOS.
-- **Cuatro merges y tres seguimientos**: la cola de merge del repo fusiona en minutos desde que el
+- **Cinco merges y un seguimiento**: la cola de merge del repo fusiona en minutos desde que el
   maintainer pone `approved-for-ci` y `ready to merge`, y se lleva lo que haya en la rama en ese
   momento. Los arreglos de la revisión llegaron después: por eso hay seguimientos.
 - **Todos los hilos de CodeRabbit de los cinco PRs están respondidos y resueltos** (0 sin resolver
@@ -58,7 +58,7 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE
 
-1. **#23865** y **#23966**: el CI de los heads nuevos
+1. **#23966**: el CI ya está verde
    (`python3 -I .agents/skills/solidcraft-babysit-pr/scripts/pr-wait <pr> --until green --sha <sha>`)
    y, cuando CodeRabbit revise, responder y resolver sus hilos como en los otros.
 2. **Ciclo 5**: el candidato elegido es **#22983** (`snapshot` ignora el `pbr`); el brief de triage
