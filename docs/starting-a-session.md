@@ -60,10 +60,18 @@ What that prompt does, and why each piece is there:
 ## THE TWO WAYS A SESSION WORKS
 
 **As the orchestrator (the default).** The session does not touch the crates of
-SolidCraft and does not compile anything. These five acts are what the cron
+SolidCraft and does not compile anything. These acts are what the cron
 `solidcraft-wave` does every 10 minutes; a session does them BY HAND only when
 the cron is not installed, or to go faster than its ten minutes:
 
+0. `bash bin/rules-gate.sh` says whether upstream's rules are the ones this
+   repository reviewed (2026-12-02). Exit 1 (HOLD) or 6 (UNKNOWN): no new issue
+   starts; review the diff (`bash bin/rules-snapshot.sh --diff`), align
+   `RULES.md` and `prompts/agent-brief.md`, then
+   `bash bin/rules-snapshot.sh --mark-reviewed`. `prepare-slot.sh` asks it
+   again and refuses a new issue with exit 7. A brief written by hand (in
+   `~/.local/share/solidcraft-orch/briefs/`) starts with the pack the gate
+   prints (`state/rules/pack-<sha>.md`): upstream's hard rules, verbatim.
 1. `bash bin/next-issue.py` says which issue is worth an agent and why.
 2. `bash bin/prepare-slot.sh <issue>` takes the lock of the slot, creates the
    worktree and the branch, renders the brief (`prompts/agent-<issue>.md`) and

@@ -3,6 +3,10 @@
 # prepare-slot.sh - the slot of an issue, ready for an agent.
 #
 # WHAT IT DOES, IN ORDER (the order is the rule):
+#   0. asks the RULES GATE (bin/rules-gate.sh, 2026-12-02): are upstream's
+#      rules the ones the orchestrator reviewed? If not, a NEW issue does not
+#      start (exit 7); a slot that already has our PR goes on, with
+#      upstream's text in its brief.
 #   1. asks the ARBITER of the claim (bin/claim-verify.sh): a label is not a
 #      claim, and the lowest-numbered open PR wins. If somebody else holds the
 #      issue, NOTHING happens here.
@@ -25,6 +29,13 @@
 #   4  the lock of the slot is taken
 #   5  the worktree could not be created
 #   6  the card says the cause is in the kernel (this box does not build it)
+#   7  upstream's rules are not reviewed (bin/rules-gate.sh HOLD or UNKNOWN)
+#      and the slot has no PR of ours: nothing started
+#
+# ENVIRONMENT:
+#   RULES_GATE_BIN                    the gate (default: bin/rules-gate.sh)
+#   PREPARE_ALLOW_UNREVIEWED_RULES=1  start a new issue anyway; the brief and
+#                                     the state say under which verdict
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
@@ -74,6 +85,43 @@ if [ -n "$OUR_PR" ]; then
   # El PR queda en el estado YA: la wave deja de tratar el slot como "guardado
   # sin PR" aunque el resto de la preparacion falle.
   python3 "$ORCH_BIN/state-set.py" --merge slots "$ISSUE" "{\"pr\": $OUR_PR}" >/dev/null 2>&1 || true
+fi
+
+# 0b. THE RULES GATE, BEFORE THE CLAIM (2026-12-02).
+#
+# WHY: the agent follows AGENTS.md and the skills it finds in its worktree,
+# and a resumed slot's worktree is born from ITS branch, not from origin/main.
+# On 2026-12-02 upstream changed a hard rule (a feature's own math goes in a
+# SolidCraft feature crate through kernel-api) and nothing would have told the
+# next agent. The gate says whether the rules are the reviewed ones, and its
+# pack (upstream's hard rules verbatim, plus the diff not reviewed yet) goes
+# into the brief, so every agent reads TODAY's rules whatever its branch.
+#
+# A new issue does not start on HOLD or UNKNOWN. A slot with our PR goes on:
+# its claim lapses if nobody pushes (72 h for a draft), and its brief carries
+# the new text anyway.
+RULES_GATE="${RULES_GATE_BIN:-$ORCH_BIN/rules-gate.sh}"
+RULES_VERDICT="UNKNOWN"; RULES_SHA=""; RULES_PACK=""; RULES_CHECKED_AT=""
+RULES_ENV="$(bash "$RULES_GATE" --env 2>/dev/null)"
+RULES_RC=$?
+while IFS= read -r line; do
+  case "$line" in
+    RULES_VERDICT=*)    RULES_VERDICT="${line#*=}" ;;
+    RULES_SHA=*)        RULES_SHA="${line#*=}" ;;
+    RULES_PACK=*)       RULES_PACK="${line#*=}" ;;
+    RULES_CHECKED_AT=*) RULES_CHECKED_AT="${line#*=}" ;;
+  esac
+done <<< "$RULES_ENV"
+if [ "$RULES_RC" -ne 0 ]; then
+  [ "$RULES_RC" -eq 1 ] || [ "$RULES_RC" -eq 6 ] || RULES_VERDICT="UNKNOWN (rules-gate rc=$RULES_RC)"
+  if [ -n "$OUR_PR" ]; then
+    echo "prepare-slot: upstream rules $RULES_VERDICT, but slot $ISSUE already has our PR #$OUR_PR: it resumes, with upstream's text in its brief" >&2
+  elif [ "${PREPARE_ALLOW_UNREVIEWED_RULES:-0}" = "1" ]; then
+    echo "prepare-slot: upstream rules $RULES_VERDICT: PREPARE_ALLOW_UNREVIEWED_RULES=1, issue #$ISSUE starts anyway (the brief and the state say so)" >&2
+  else
+    echo "prepare-slot: upstream rules are not reviewed ($RULES_VERDICT): issue #$ISSUE does not start. What is missing: bash bin/rules-gate.sh" >&2
+    exit 7
+  fi
 fi
 
 # 1. EL ARBITRO DEL CLAIM. Si dice que lo tiene otro, no se toca nada.
@@ -212,9 +260,21 @@ TD="$(bash "$ORCH_BIN/slot-target-dir.sh" --slot "$ISSUE" 2>/dev/null)"
 # fallan, el log del gate) va en prompts/repair-<N>.md, que se agrega al final
 # bajo "## Notes for this slot", con sus marcadores rellenados tambien.
 TITLE="$(gh issue view "$ISSUE" -R "$UPSTREAM_REPO" --json title --jq .title 2>/dev/null)"
-python3 - "$TEMPLATE" "$BRIEF" "$ISSUE" "$TITLE" "$REPO" "$WT" "$BRANCH" "$TD" "$OUR_PR" "$REPAIR" <<'PY'
+python3 - "$TEMPLATE" "$BRIEF" "$ISSUE" "$TITLE" "$REPO" "$WT" "$BRANCH" "$TD" "$OUR_PR" "$REPAIR" \
+  "$RULES_SHA" "$RULES_VERDICT" "$RULES_PACK" <<'PY'
 import os, sys
 template, out, issue, title, repo, wt, branch, target, pr, repair = sys.argv[1:11]
+rules_sha, rules_verdict, rules_pack = sys.argv[11:14]
+# Upstream's rules, from the gate's pack (bin/rules-gate.sh). Without a pack the
+# agent is told where to read them: never a brief that silently carries none.
+rules_text = ""
+if rules_pack and os.path.isfile(rules_pack):
+    with open(rules_pack, encoding="utf-8") as fh:
+        rules_text = fh.read().strip()
+if not rules_text:
+    rules_text = ("The orchestrator could not attach upstream's rules to this brief. Before anything "
+                  "else, read them at origin/main: `git show origin/main:AGENTS.md`, and the skills "
+                  "with `git show origin/main:.agents/skills/<skill>/SKILL.md`.")
 with open(template, encoding="utf-8") as fh:
     text = fh.read()
 if os.path.isfile(repair):
@@ -230,6 +290,9 @@ for key, value in {
     "{{BRANCH}}": branch,
     "{{TARGET_DIR}}": target,
     "{{PR}}": pr or "none yet",
+    "{{RULES_SHA}}": rules_sha[:10] or "unknown",
+    "{{RULES_VERDICT}}": rules_verdict or "UNKNOWN",
+    "{{UPSTREAM_RULES}}": rules_text,
 }.items():
     text = text.replace(key, value)
 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -238,9 +301,11 @@ with open(out, "w", encoding="utf-8") as fh:
 PY
 
 # 6. EL ESTADO: el slot queda escrito para que otra sesion lo encuentre.
-python3 "$ORCH_BIN/state-set.py" slots "$ISSUE" "$(python3 - "$ISSUE" "$OWNER" "$BRANCH" "$WT" "$BRIEF" "$TD" "$OUR_PR" <<'PY'
+python3 "$ORCH_BIN/state-set.py" slots "$ISSUE" "$(python3 - "$ISSUE" "$OWNER" "$BRANCH" "$WT" "$BRIEF" "$TD" "$OUR_PR" \
+  "$RULES_SHA" "$RULES_VERDICT" "$RULES_CHECKED_AT" <<'PY'
 import json, sys
 issue, owner, branch, wt, brief, target, pr = sys.argv[1:8]
+rules_sha, rules_verdict, rules_checked_at = sys.argv[8:11]
 entry = {
     "issue": int(issue),
     "status": "prepared",
@@ -250,6 +315,10 @@ entry = {
     "worktree": wt,
     "brief": brief,
     "target_dir": target,
+    # The upstream rules this slot was prepared under (bin/rules-gate.sh).
+    "rules_sha": rules_sha,
+    "rules_verdict": rules_verdict,
+    "rules_checked_at": rules_checked_at,
 }
 # Nuestro PR, si lo hay: el slot no es "guardado sin PR" (2026-11-21).
 if pr.isdigit():

@@ -4,8 +4,9 @@
 # manejaba el orquestador. 49 scripts y ningun mapa: nadie puede responder "que sigue"
 # ni "donde se trabo" sin reconstruir el estado a mano.
 #
-# QUE ES: la DECLARACION del proceso de un issue (15 nodos) con sus aristas, sus
-# precondiciones y que hacer en cada fallo.
+# WHAT IT IS: the DECLARATION of an issue's process (16 nodes; upstream-rules was
+# added on 2026-12-02), with its edges, its preconditions and what to do on each
+# failure.
 # QUE NO ES: un framework. Este archivo no ejecuta nada. Quien ejecuta es
 # bin/workflow-runner.sh (UN nodo elegible; NUNCA lo que compila Rust) y los crons
 # que ya existen (solidcraft-pipeline */5, solidcraft-gate-queue */3).
@@ -56,6 +57,35 @@ senales:
 # agente: true           =>  lo hace un agente (script: null): no hay comando que correr.
 # ---------------------------------------------------------------------------
 nodos:
+  - id: upstream-rules
+    titulo: "Upstream's rules, before a new issue"
+    agente: false
+    script: "bin/rules-gate.sh"
+    interprete: bash
+    lee:
+      - "GitHub: upstream's origin/main (git fetch): AGENTS.md, CONTRIBUTING.md, .agents/skills/, skills/, claim.js, pr-checks.js, the PR template"
+      - "rules-snapshot/SHA256SUMS: what the orchestrator last reviewed"
+    escribe:
+      - "state/rules/last-check.json (the verdict, the commits, the drift)"
+      - "state/rules/history.jsonl (one line each time the verdict or upstream changes)"
+      - "state/rules/pack-<sha>.md (the hard rules of AGENTS.md verbatim, and the unreviewed diff)"
+      - "state/rules/pending-review.md (what a person has to review)"
+    precondiciones: []
+    si_falla: esperar
+    cron: "25 */6 * * *"
+    cron_job: solidcraft-rules-gate
+    compilacion_pesada: "no"
+    notas: >-
+      The first step of a new issue (2026-12-02). rc=0 PASS / PASS_DRIFT /
+      PASS_FALLBACK: an issue may start, and its brief carries the pack. rc=1 HOLD:
+      upstream moved a rule that holds (AGENTS.md, a claim or PR skill, claim.js,
+      pr-checks.js, the PR template, or the CONTRIBUTING.md sections about sending a
+      change, the rules or the tests): no new issue starts until
+      `bash bin/rules-snapshot.sh --mark-reviewed`, which a person runs after aligning
+      RULES.md and prompts/. rc=6 UNKNOWN: upstream could not be read and the last good
+      check is older than 24 h. bin/prepare-slot.sh (exit 7) and bin/wave.sh (3a) call
+      it, and its cron runs it when nobody dispatches. It never marks anything reviewed.
+
   - id: buscar-issue
     titulo: "Barrido del pool de issues"
     agente: true                      # lo hace un agente, no un script
@@ -447,6 +477,7 @@ nodos:
 # ---------------------------------------------------------------------------
 flujo:
   orden:
+    - upstream-rules
     - buscar-issue
     - claim-verify
     - causa-raiz
@@ -464,6 +495,11 @@ flujo:
     - ci-upstream
 
   aristas:
+    - de: upstream-rules
+      a: buscar-issue
+      si: "rc=0: the rules are the reviewed ones (PASS), what moved is only read by the agent (PASS_DRIFT), or upstream could not be read and the last good check is recent (PASS_FALLBACK)"
+      si_no: "rc=1 HOLD or rc=6 UNKNOWN: wait; no new issue starts until a person reviews (bash bin/rules-snapshot.sh --mark-reviewed) or upstream can be read"
+
     - de: buscar-issue
       a: claim-verify
       si: "el barrido devolvio un issue libre (nadie lo reclama)"
@@ -550,6 +586,6 @@ flujo:
       si_no: "escalar"
 
     - de: ci-upstream
-      a: buscar-issue
-      si: "el maintainer mergeo y el pool tiene issues nuevos"
+      a: upstream-rules
+      si: "the maintainer merged and the pool has new issues: upstream's rules are checked before the next one"
       si_no: "esperar: la merge queue y el CI son del maintainer"

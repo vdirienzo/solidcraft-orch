@@ -25,7 +25,7 @@ Lee, en este orden:
   4. los briefs en ~/.local/share/solidcraft-orch/briefs/             (el trabajo de cada agente)
 
 Y ejecuta:
-  bash bin/rules-verdict.sh          # ¿movió upstream sus reglas?
+  bash bin/rules-gate.sh             # are upstream's rules the reviewed ones? (HOLD = no new issue)
   bash bin/test-all.sh --fast        # la suite del orquestador
   bash bin/orch-state.sh             # slots, PRs y gates
   bash bin/slot-lock.sh --list       # ¿hay un token pesado huérfano?
@@ -49,7 +49,7 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 | **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | **FUSIONADO** 2026-11-28T23:18:11Z (`05ba7e6119`), **con el arreglo del hallazgo Major dentro** (el arreglo se pusheó antes de la fusión). Hilo respondido y resuelto |
 | **#23966** | seguimiento de #23859: el lift de un centro compartido sale de cada cuerda | **FUSIONADO** 2026-11-29T04:03:09Z (`fix-21119`). Sus 2 hilos: respondidos y resueltos |
 | **#24062** | ciclo 5: el `snapshot` no lee el `pbr` (#22983) | **FUSIONADO** 2026-11-29T15:02:44Z (`648b610c8a`). Issue #22983 cerrado |
-| **#24315** | ciclo 6: el badge de una tangente se dibuja en el punto de contacto (#18817) | **ABIERTO en DRAFT**, verde y sin conflictos (head `e327cee75d`, 32 checks en verde). La persona paró el ciclo antes de marcarlo listo |
+| **#24315** | cycle 6: a tangent constraint's badge is drawn at the point where the curves touch (#18817) | **CLOSED** 2026-12-02T04:56Z by `vdirienzo`, with the claim on #18817 released ("I'm stopping work on this for now"); the branch `fix-18817` stays in the fork (head `e327cee75d`). Seen in the rules audit of 2026-12-02; `state.json` still lists it as open |
 
 - Los issues **#9223** y **#21119** están CERRADOS.
 - **Seis merges y cero PRs abiertos**: la cola de merge del repo fusiona en minutos desde que el
@@ -64,6 +64,8 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 ### PENDIENTE
 
 1. **Ciclo 6 — #18817: el PR #24315 está VERDE, en DRAFT, y la persona paró el ciclo (30-11).**
+   **Update 2026-12-02: PR #24315 is CLOSED (04:56Z) and the claim on #18817 was released.
+   What follows only applies if the issue is claimed again, with a new draft.**
    - **El trabajo está HECHO y PUSHEADO**: rama `fix-18817` en el fork, head `e327cee75d`
      (test RED `2799ac38fa` → arreglo `16d538cee5` → merge de `main` `e327cee75d`). Diff: 5
      ficheros, +98/−9. El badge de una tangente se dibuja ahora en el punto de contacto; el
@@ -108,16 +110,18 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
    `bash bin/slot-lock.sh --heavy --release`. Pasó esta noche (el agente de #23859 murió a las
    23:40Z con el token tomado a las 22:20Z).
 
-### El job de las reglas
+### The rules gate (2026-12-02)
 
-- Automatización `solidcraft-rules-watch` (`aut_2228f2ea80017aGM26OozSO5bM`): cada 6 h (cron
-  `17 */6 * * *`, tz America/Sao_Paulo) corre `bash bin/rules-verdict.sh` y deja el veredicto en
-  `~/.local/share/solidcraft-orch/state/rules-verdict.txt`. **Ya corrió y dijo OK.**
-- Veredicto = OK / CAMBIÓ (con los ficheros y el diff stat) / NO SE PUDO COMPROBAR, más dos
-  comprobaciones mecánicas: las rutas de upstream que citamos existen, y los briefs citan rutas
-  vivas.
-- Cuando diga CAMBIÓ: `bash bin/rules-snapshot.sh --diff`, revisar `RULES.md` y `prompts/`, y solo
-  entonces `bash bin/rules-snapshot.sh --update`.
+- `bash bin/rules-gate.sh` decides before every new issue: **PASS** (0), **PASS_DRIFT** (0, the
+  brief carries the diff), **PASS_FALLBACK** (0, upstream could not be read and the last good check
+  is younger than 24 h), **HOLD** (1) or **UNKNOWN** (6). On HOLD or UNKNOWN no new issue starts.
+  `bin/prepare-slot.sh` (exit 7), `bin/wave.sh` and the cron `solidcraft-rules-gate` call it (every
+  6 h, in `bin/crons.txt`; it is installed with `bash bin/install-crontab.sh`).
+- The external automation `solidcraft-rules-watch` (`aut_2228f2ea80017aGM26OozSO5bM`) is replaced
+  by that cron and can be turned off. `bash bin/rules-verdict.sh` stays as the long diagnosis.
+- When it holds: `bash bin/rules-snapshot.sh --diff`, align `RULES.md`, `prompts/agent-brief.md`
+  and `README.md`, and only then `bash bin/rules-snapshot.sh --mark-reviewed` (a person's act: the
+  gate never runs it). The trace: `~/.local/share/solidcraft-orch/state/rules/`.
 
 ### Lo que esta sesión (30-11) cambió de verdad
 
@@ -200,7 +204,7 @@ La plantilla general está en `prompts/agent-brief.md` (el orquestador la rellen
 | Qué | Dónde |
 |---|---|
 | el estado vivo | `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y `bash bin/orch-state.sh` |
-| el veredicto de las reglas | `~/.local/share/solidcraft-orch/state/rules-verdict.txt` |
+| the verdict of the rules | `~/.local/share/solidcraft-orch/state/rules/last-check.json` (the gate) and `state/rules-verdict.txt` (the long diagnosis) |
 | los briefs | `~/.local/share/solidcraft-orch/briefs/` (NO en `/tmp`: se pierden) |
 | el trabajo de un subagente que muere | su worktree (y `git diff > /tmp/...patch` como red) |
 | las ramas y los PRs | el fork (`vdirienzo/solidcraft`) |

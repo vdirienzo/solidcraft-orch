@@ -20,9 +20,23 @@
 # scripts/pr-checks/pr-checks.js (el parser del body de un PR que el
 # orquestador imita). La lista sale de origin/main: una skill nueva o una que
 # se va tambien es un cambio.
+# 2026-12-02: also the skills index (.agents/skills/README.md), the contributor
+# pages of the book that the contributing skill sends the agent to
+# (docs/book/src/dev/contributing.md, testing.md), the authority of the layer
+# split (solidcore/docs/layers.md), and the app's modelling skills
+# (skills/*/SKILL.md, information only: bin/rules_gate.py never holds on them).
+#
+# MARKING A REVIEW IS A PERSON'S ACT (2026-12-02): --update writes REVIEWED,
+# the claim "our documents were read against this upstream commit". bin/wave.sh
+# used to run it BY ITSELF, and the claim was false. The gate
+# (bin/rules-gate.sh) never runs it. --mark-reviewed is the same mode with the
+# name that says what it asserts; --update stays as its old name.
 #
 # USAGE:
-#   bash bin/rules-snapshot.sh --update   -> rewrites rules-snapshot/SHA256SUMS
+#   bash bin/rules-snapshot.sh --mark-reviewed -> rewrites rules-snapshot/SHA256SUMS
+#                                            and REVIEWED: run it only AFTER
+#                                            aligning RULES.md and prompts/
+#   bash bin/rules-snapshot.sh --update   -> the old name of --mark-reviewed
 #   bash bin/rules-snapshot.sh --check    -> what bin/rules-sync.sh runs
 #   bash bin/rules-snapshot.sh --diff     -> the check plus `git diff --stat`
 #                                            of what moved; writes nothing
@@ -69,17 +83,18 @@ MODE=""
 
 for arg in "$@"; do
   case "$arg" in
-    --update|--check|--diff) MODE="$arg" ;;
+    --update|--mark-reviewed) MODE="--update" ;;
+    --check|--diff) MODE="$arg" ;;
     --no-fetch) FETCH=0 ;;
     --verbose) VERBOSE=1 ;;
     *)
-      echo "usage: bash bin/rules-snapshot.sh --update|--check|--diff [--no-fetch] [--verbose]" >&2
+      echo "usage: bash bin/rules-snapshot.sh --mark-reviewed|--check|--diff [--no-fetch] [--verbose]" >&2
       exit 2
       ;;
   esac
 done
 if [ -z "$MODE" ]; then
-  echo "usage: bash bin/rules-snapshot.sh --update|--check|--diff [--no-fetch] [--verbose]" >&2
+  echo "usage: bash bin/rules-snapshot.sh --mark-reviewed|--check|--diff [--no-fetch] [--verbose]" >&2
   exit 2
 fi
 # The prefix of the messages: the check is what bin/rules-sync.sh runs.
@@ -118,9 +133,14 @@ CURRENT="$TMP/current"
 while IFS= read -r rel; do
   case "$rel" in
     AGENTS.md|CONTRIBUTING.md|scripts/pr-checks/pr-checks.js|scripts/claim/claim.js|.github/pull_request_template.md) ;;
+    .agents/skills/README.md|docs/book/src/dev/contributing.md|docs/book/src/dev/testing.md|solidcore/docs/layers.md) ;;
     .agents/skills/*/SKILL.md)
       # Solo el SKILL.md de primer nivel de cada skill.
       rest="${rel#.agents/skills/}"
+      case "$rest" in */*/*) continue ;; esac
+      ;;
+    skills/*/SKILL.md)
+      rest="${rel#skills/}"
       case "$rest" in */*/*) continue ;; esac
       ;;
     *) continue ;;
@@ -129,7 +149,9 @@ while IFS= read -r rel; do
   printf '%s  %s\n' "$hash" "$rel" >> "$CURRENT"
 done < <(git -C "$REPO" ls-tree -r --name-only "$upstream_sha" -- \
            AGENTS.md CONTRIBUTING.md scripts/pr-checks/pr-checks.js scripts/claim/claim.js \
-           .github/pull_request_template.md .agents/skills 2>/dev/null \
+           .github/pull_request_template.md .agents/skills skills \
+           docs/book/src/dev/contributing.md docs/book/src/dev/testing.md \
+           solidcore/docs/layers.md 2>/dev/null \
          | LC_ALL=C sort)
 
 if [ ! -s "$CURRENT" ]; then
@@ -166,7 +188,7 @@ if [ "$MODE" = "--update" ]; then
                docs/*.md loop/prompts/*.md briefs/*.md; do
       [ -f "$ORCH_ROOT/$rel" ] || continue
       printf '%s  %s\n' "$(sha256sum "$ORCH_ROOT/$rel" | cut -d' ' -f1)" "$rel"
-    done
+    done | awk '!seen[$2]++'
   } > "$REVIEWED.tmp"
   mv "$REVIEWED.tmp" "$REVIEWED"
   echo "$PFX: revision registrada en $(basename "$(dirname "$REVIEWED")")/REVIEWED"
@@ -176,7 +198,7 @@ fi
 # --- --check / --diff ---------------------------------------------------------
 if [ ! -f "$SNAPSHOT" ]; then
   echo "$PFX: no hay snapshot: $SNAPSHOT" >&2
-  echo "  construilo con: bash bin/rules-snapshot.sh --update" >&2
+  echo "  build it with: bash bin/rules-snapshot.sh --mark-reviewed" >&2
   exit 1
 fi
 
@@ -215,7 +237,7 @@ cat "$CHANGED"
   echo "  snapshot: ${snapshot_sha:-desconocido}   $REF: $upstream_sha"
   echo "  1. leelos: bash bin/rules-snapshot.sh --diff"
   echo "  2. revisa RULES.md y los prompts contra lo que cambio"
-  echo "  3. recien entonces: bash bin/rules-snapshot.sh --update"
+  echo "  3. only then: bash bin/rules-snapshot.sh --mark-reviewed"
 } >&2
 
 if [ "$MODE" = "--diff" ]; then

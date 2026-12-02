@@ -67,6 +67,8 @@ and on GitHub, not on a session being alive.
    14 days without pushes).
 5. **starts** the free slots: the next issue worth an agent (`bin/next-issue.py`), the
    slot prepared (`bin/prepare-slot.sh`), the agent dispatched (`bin/dispatch-slot.sh`).
+   **Before** it starts or resumes anything without a PR, it asks the rules gate
+   (`bin/rules-gate.sh`): on HOLD or UNKNOWN no new issue starts (see "The rules gate" below).
 
 **A slot whose agent is alive is never touched.** "The PR exists" is not "the work is
 done": an agent that opened the PR keeps working on it (the gate, the evidence). The
@@ -137,6 +139,7 @@ suite.
 | solidcraft-reporte-diario | `:16` and `:46` | `daily-report.py` | the daily report, no LLM |
 | solidcraft-gc-disk | 30 min (`:14,:44`) | `gc-disk.sh` | the disk: artifacts and dead targets |
 | solidcraft-loop-status | 30 min (`:06,:36`) | `loop-status.py` | the state of the loop, no LLM |
+| solidcraft-rules-gate | 6 h (`:25`) | `rules-gate.sh` | upstream's rules against the reviewed ones; HOLD stops new issues |
 
 No two of them fall in the same minute, and the order inside the cycle matters: the
 wave dispatches at `:00`, the pipeline queues the gates at `:02` and the queue takes
@@ -166,8 +169,10 @@ Two gates, one policy knob (`$LOOP_DIR/config.env`):
   light lane of upstream plus the local scoped gate.
 - `GATE_MODE=local`: the scoped gate compiles here (`bin/gate.sh`).
 
-A PR is passed to ready when the gate is green. **That decision is the orchestrator's**,
-never the agent's.
+The agent marks its PR ready for review when the change is done and its proof and the local
+gate are green (upstream's rule: the draft is only the claim). The pipeline also passes a draft
+to ready when its gate is green, and takes the `(#N)` out of the title: that is the fallback for
+an agent that died before doing it.
 
 ---
 
@@ -178,9 +183,13 @@ Every line is a lesson that cost hours. The numbers are in
 
 ### On the shared machine
 
-1. **Do not compile Rust from an agent.** The gate queue compiles, two at a time. An
-   agent that compiles takes a slot and competes for the Cargo locks: there have been
-   3-9 concurrent builds, and two agents burned 2h29m each without a single commit.
+1. **An agent compiles only under the heavy token, and never the whole workspace.** Its
+   RED and GREEN proof and `cargo xtask fast --base origin/main` run between
+   `bin/slot-lock.sh --heavy --take` and `--release` (`prompts/agent-brief.md`, point 3);
+   everything bigger belongs to the gate queue. Before the token existed, agents that
+   compiled at will competed for the Cargo locks: there were 3-9 concurrent builds, and two
+   agents burned 2h29m each without a single commit. (Until 2026-12-02 this line said "do not
+   compile from an agent", which the brief had long stopped saying.)
 2. **Do not use `pkill`, `killall` or `kill -9`.** On a shared machine a `pkill` can
    kill somebody else's build. To stop **your** build: keep its PID and send
    `kill -TERM` to that PID only. To wait for the box: a loop over `pgrep -x cargo`,
@@ -213,9 +222,12 @@ Every line is a lesson that cost hours. The numbers are in
 
 ### On the work
 
-13. **The draft PR is the claim.** The bot's `/claim` expires after 72 h, but a **draft
-    without pushes** can be taken over after **14 days** (`PR_IDLE_DAYS` in
-    `scripts/claim/claim.js`). The 14 days are the number that matters for a draft.
+13. **The draft PR is the claim, and it has to be pushed every day.** Upstream's rule
+    (`.agents/skills/solidcraft-contributing/SKILL.md`, "Push daily"): **a draft with no
+    pushes for 72 hours may be taken over** by someone else, who comments first and then
+    opens their own claim. The bot's automatic cleanup is separate: a `/claim` without a PR
+    lapses after 72 h, a claim with a PR after 14 days without pushes (`PR_IDLE_DAYS` in
+    `scripts/claim/claim.js`). The 72 hours are the number that matters for our drafts.
 14. **The RED test comes before the fix.** The minimum deliverable of the investigation
     is the failing test, committed and pushed.
 15. **The briefs are literal**: the code to apply, the path, the commit message, the
@@ -231,8 +243,15 @@ Every line is a lesson that cost hours. The numbers are in
     comment break it. The parser also accepts `no` with a note behind it, the heading
     form `## Changes a default` with the value under it, and a backticked value.
 
-**Upstream moved its rules on 2026-11-25 and 2026-11-28** (`AGENTS.md` was rewritten and the
-skills moved to `.agents/skills/`). These are the rule now, not the old form:
+**Upstream moved its rules on 2026-11-25, 2026-11-28 and 2026-12-02** (`AGENTS.md` was
+rewritten, the skills moved to `.agents/skills/`, and the layer rule split kernel from feature
+math). These are the rule now, not the old form:
+
+- **Kernel or feature (2026-12-02)**: a kernel operation, one any CAD app needs, goes in
+  `solidcore/`; one feature's own math (a cam profile, a flat pattern, shaft spline teeth) goes
+  in a SolidCraft feature crate that calls the kernel through `kernel-api`
+  (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Feature math is work this box can do;
+  a change inside `solidcore/` or `crates/kernel` is still vetoed here.
 
 - **The claim DRAFT carries the issue number** in its title (the claim bot reads it there);
   the **ready pull request does not**: `Area: what the user now gets`, present tense, no
@@ -405,7 +424,8 @@ question you have when you look for one.
 | `bin/merge-state.sh` | the state split by concept, and its artifact (`--bootstrap`, `--check`) |
 | `bin/state-set.py` | writes one key of the state and rebuilds the artifact |
 | `bin/orch-state.sh` | the state, by part (`slots`, `prs`, `gates`, `issue N`) |
-| `bin/rules-sync.sh`, `bin/rules-snapshot.sh` | did upstream move the rules this repo quotes |
+| `bin/rules-gate.sh` | **the pre-issue check**: are upstream's rules the reviewed ones? PASS, HOLD or UNKNOWN, the pack for the brief, the trace in `state/rules/` |
+| `bin/rules-sync.sh`, `bin/rules-snapshot.sh` | did upstream move the rules this repo quotes; `--mark-reviewed` records a review (a person's act) |
 | `bin/preflight.sh` | what this machine is missing |
 | `bin/test-all.sh` | every suite of the orchestrator, and its verdict |
 | `bin/launch-app.sh` | the app with its control channel open, for the evidence |
@@ -519,11 +539,37 @@ cargo xtask fast --base origin/main   # the narrow local gate of this box: fmt, 
                                       # touches (upstream's prepush check is `cargo xtask ci`,
                                       # which is the whole suite and does not fit here)
 cargo xtask app-geometry              # the new check `fast` does not run
-bash bin/rules-sync.sh                # upstream moved a rule that this repo quotes
-bash bin/rules-verdict.sh             # the same check as one verdict block (the watch job runs it)
+bash bin/rules-gate.sh                # the pre-issue check: PASS / HOLD / UNKNOWN, and the pack
+bash bin/rules-snapshot.sh --diff     # what moved upstream since the review
+bash bin/rules-snapshot.sh --mark-reviewed  # AFTER aligning RULES.md and prompts/: lifts a HOLD
+bash bin/rules-verdict.sh             # the long diagnosis: also the paths our documents cite
 ```
 
-**The watch job**: the automation `solidcraft-rules-watch` runs `bin/rules-verdict.sh` every six
+**The rules gate** (`bin/rules-gate.sh`, 2026-12-02) is the one decision about upstream's rules.
+`bin/prepare-slot.sh` asks it before the claim arbiter (exit 7: the issue does not start),
+`bin/wave.sh` asks it before it starts anything (3a), and the cron `solidcraft-rules-gate` runs
+it every six hours, node `upstream-rules` of `workflow.yaml`. It fetches upstream (three
+tries), compares with `rules-snapshot/SHA256SUMS` through `bin/rules-snapshot.sh --check`, and
+answers:
+
+| verdict | exit | what moved | what happens |
+|---|---|---|---|
+| PASS | 0 | nothing | the issue starts |
+| PASS_DRIFT | 0 | a skill or document the agent reads (not a process one), or an MCP skill | the issue starts; the brief carries upstream's diff verbatim; `state/rules/pending-review.md` asks a person to review |
+| PASS_FALLBACK | 0 | unknown: the fetch failed | the last good check is younger than 24 h, so it stands |
+| HOLD | 1 | AGENTS.md, a claim or PR skill (contributing, file-pr, babysit-pr, full-stop, takeover), `claim.js`, `pr-checks.js`, the PR template, or the CONTRIBUTING.md sections about sending a change, the rules or the tests | no new issue starts, and no saved slot without a PR is resumed; a slot with our PR goes on, with the new text in its brief |
+| UNKNOWN | 6 | unknown, and the last good check is older than 24 h | as HOLD |
+
+Every brief carries the commit it was prepared under (`RULES:` line, `rules_sha` in the slot's
+state) and **upstream's hard rules copied word for word** from that commit's `AGENTS.md`, so an
+agent on an old branch still reads today's rules. The gate never marks anything as reviewed:
+`bash bin/rules-snapshot.sh --mark-reviewed` is a person's act, after aligning `RULES.md`,
+`prompts/agent-brief.md` and this README with the diff. Until 2026-12-02 the wave ran that refresh
+by itself when only `AGENTS.md` or a skill moved, and the record said our documents had been
+read when nobody had read them.
+
+**The watch job** (until 2026-12-02; the cron `solidcraft-rules-gate` replaces it and it can be
+turned off): the automation `solidcraft-rules-watch` runs `bin/rules-verdict.sh` every six
 hours and brings the verdict: `OK` (the snapshot matches `origin/main`), `CAMBIÓ` (the files that
 moved and the diff stat) or `NO SE PUDO COMPROBAR` (the check could not run, which is not "up to
 date"). It only reads: it changes nothing, it publishes nothing, it merges nothing. It also

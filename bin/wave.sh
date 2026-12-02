@@ -316,44 +316,54 @@ PY
   fi
 done < "$TMP/matched.tsv"
 
-# --- 3a. LAS REGLAS DE UPSTREAM, ANTES DE DESPACHAR (2026-11-21) -----------
+# --- 3a. UPSTREAM'S RULES, BEFORE ANYTHING STARTS (2026-11-21, 2026-12-02) ---
 #
-# Upstream cambia sus reglas seguido (el 2026-11-21 movio todas las skills a
-# .agents/skills/ y nadie lo vio en dias). Dos clases de cambio:
-#   - lo que el orquestador tiene ESCRITO EN SU CODIGO: la regla del claim
-#     (scripts/claim/claim.js -> bin/claim_rule.py), el parser del body
-#     (scripts/pr-checks/pr-checks.js) y la plantilla del PR. Si eso se movio,
-#     un agente nuevo publicaria con una regla vieja: la wave NO despacha
-#     hasta que alguien revise el cambio y corra bin/rules-snapshot.sh --update.
-#   - lo demas (AGENTS.md, CONTRIBUTING.md, las skills): el agente lo lee EN
-#     VIVO de su worktree (nace de origin/main), asi que lo sigue solo. Se
-#     avisa en el log y se sigue.
-# Cerrar slots (los pasos de arriba) sigue igual: solo se frena lo nuevo.
+# Upstream changes its rules often (on 2026-11-21 it moved every skill to
+# .agents/skills/ and nobody noticed for days). There is ONE decision:
+# bin/rules-gate.sh (bin/rules_gate.py says what holds and why).
+#   - exit 0 (PASS, PASS_DRIFT, PASS_FALLBACK): agents are dispatched. On
+#     PASS_DRIFT the agent's brief carries upstream's diff that nobody has
+#     reviewed yet.
+#   - exit 1 (HOLD) or 6 (UNKNOWN): NO new issue starts, and no saved slot
+#     without a PR is resumed (3b): without a PR there is no claim, so resuming
+#     it starts the issue. Closing slots (the steps above) goes on as before,
+#     and a slot with our PR that prepare-slot.sh prepares again goes on, with
+#     upstream's new text in its brief.
+#
+# WHAT IT NO LONGER DOES (2026-12-02): when only AGENTS.md or the skills moved,
+# the wave ran `rules-snapshot.sh --update` by itself, "because the agent reads
+# them live in its worktree". That --update wrote rules-snapshot/REVIEWED ("our
+# documents were read against this change") when nobody had read anything, and
+# the warning went away. And a resumed slot's worktree is born from ITS
+# branch, not from origin/main. A person marks the review:
+# bash bin/rules-snapshot.sh --mark-reviewed.
 RULES_HOLD=""
-RULES_OUT="$(bash "$ORCH_BIN/rules-sync.sh" 2>/dev/null)"
+RULES_OUT="$(bash "$ORCH_BIN/rules-gate.sh" 2>&1)"
 RULES_RC=$?
-if [ "$RULES_RC" = "1" ]; then
-  RULES_HARD="$(printf '%s\n' "$RULES_OUT" | grep -E 'scripts/claim/claim\.js|scripts/pr-checks/pr-checks\.js|\.github/pull_request_template\.md' || true)"
-  if [ -n "$RULES_HARD" ]; then
+case "$RULES_RC" in
+  0)
+    printf '%s\n' "$RULES_OUT" | head -1 | sed 's/^/wave: /'
+    ;;
+  1|6)
     RULES_HOLD=1
-    echo "wave: ALERTA reglas: upstream cambio algo que el orquestador tiene en su codigo; no se despacha hasta revisarlo (bin/rules-snapshot.sh --update):"
-    printf '%s\n' "$RULES_HARD" | sed 's/^/wave:     /'
-  else
-    # Solo cambio lo que el agente lee en vivo: se registra solo, o el mismo
-    # aviso se repetiria cada 10 minutos hasta que alguien lo viera.
-    echo "wave: AVISO reglas: upstream cambio lo que el agente lee en vivo; se registra y se sigue:"
+    echo "wave: RULES ALERT (rules-gate rc=$RULES_RC): no issue without a PR starts or resumes until the rules are reviewed; the work in flight goes on:"
     printf '%s\n' "$RULES_OUT" | sed 's/^/wave:     /'
-    bash "$ORCH_BIN/rules-snapshot.sh" --update 2>&1 | tail -1 | sed 's/^/wave:     /'
-  fi
-elif [ "$RULES_RC" != "0" ]; then
-  echo "wave: AVISO reglas: no se pudo comparar con upstream (rules-sync rc=$RULES_RC); se sigue"
-fi
+    ;;
+  *)
+    RULES_HOLD=1
+    echo "wave: RULES ALERT: bin/rules-gate.sh did not run (rc=$RULES_RC): no new issue starts"
+    printf '%s\n' "$RULES_OUT" | tail -3 | sed 's/^/wave:     /'
+    ;;
+esac
 
 # --- 3b. EL TRABAJO A MEDIAS, ANTES QUE LO NUEVO -----------------------------
 #
 # Un slot con el trabajo YA en el fork y sin pull request vale mas que un
 # issue nuevo: el test RED ya esta escrito, el analisis ya esta hecho y el
-# upstream no nos lo va a dar otra vez (el claim de 14 dias). El 20-11-2026
+# upstream no nos lo va a dar otra vez.
+# (2026-12-02) A draft with no pushes for 72 h may be taken over by someone
+# else (.agents/skills/solidcraft-contributing/SKILL.md, "Push daily").
+# El 20-11-2026
 # los slots 19523 y 19690 tenian el trabajo a medias (el RED con sus numeros,
 # el fix sin verificar, el analisis del fallo en solidcore) y la wave los
 # esquivaba para despacho issues nuevos, que son casi todos de causa del

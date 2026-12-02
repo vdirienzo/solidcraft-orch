@@ -117,6 +117,8 @@ exit 0
 STUB
 chmod +x "$ORCH/bin/claim-verify.sh"
 cp "$REPO_ROOT/bin/prepare-slot.sh" "$ORCH/bin/"
+# The rules gate: a stub that passes (bin/test-rules-gate.sh tests the real one).
+printf '#!/usr/bin/env bash\necho RULES_VERDICT=PASS\necho RULES_SHA=feedfacecafe\nexit 0\n' > "$ORCH/bin/rules-gate.sh"
 cp "$REPO_ROOT/bin/slot-lock.sh" "$ORCH/bin/" 2>/dev/null
 cp "$REPO_ROOT/bin/slot-target-dir.sh" "$ORCH/bin/" 2>/dev/null
 cp "$REPO_ROOT/bin/state-set.py" "$ORCH/bin/" 2>/dev/null
@@ -247,6 +249,8 @@ echo "prepare-slot: MOTIVO-DE-PRUEBA del \$1" >&2
 exit 3
 SH
 printf '#!/usr/bin/env bash\nexit 1\n' > "$WB/dispatch-slot.sh"
+# The rules gate: it passes unless $W/rules-hold exists (then HOLD, exit 1).
+printf '#!/usr/bin/env bash\nif [ -f "%s/rules-hold" ]; then echo "rules-gate: HOLD"; exit 1; fi\necho "rules-gate: PASS"\nexit 0\n' "$W" > "$WB/rules-gate.sh"
 chmod +x "$WB"/*.sh
 # El slot 101 ya tiene worktree: no es un issue nuevo.
 mkdir -p "$W/wt/issue-101"
@@ -330,6 +334,36 @@ if [ "$(grep -c '^201$' "$W/prepare-calls.txt")" -eq 1 ]; then
 else
   no "un slot aparcado por el kernel no se vuelve a preparar" "$(tr '\n' ' ' < "$W/prepare-calls.txt")"
 fi
+
+# 7. THE RULES ON HOLD (2026-12-02): the wave starts no new issue, and says
+# so. It does not resume a saved slot WITHOUT a PR either: without a PR there
+# is no claim, and resuming it starts the issue under unreviewed rules.
+rm -f "$W/no-issues"
+touch "$W/rules-hold"
+: > "$W/prepare-calls.txt"
+: > "$W/next-args.txt"
+ORCH_DIR="$W/orch" python3 "$WB/state-set.py" --delete slots 201 >/dev/null 2>&1
+ORCH_DIR="$W/orch" python3 "$WB/state-set.py" slots 202 '{"issue": 202, "status": "saved"}' >/dev/null 2>&1
+OUT="$(run_wave 3)"
+if printf '%s\n' "$OUT" | grep -q "RULES ALERT" && printf '%s\n' "$OUT" | grep -q "free_slots=0" \
+   && [ ! -s "$W/next-args.txt" ]; then
+  ok "with the rules on HOLD the wave neither picks nor starts new issues, and says so"
+else
+  no "with the rules on HOLD the wave neither picks nor starts new issues" "$OUT"
+fi
+if [ ! -s "$W/prepare-calls.txt" ]; then
+  ok "with the rules on HOLD a saved slot without a PR (no claim) is not resumed either"
+else
+  no "with the rules on HOLD a saved slot without a PR (no claim) is not resumed either" "$(tr '\n' ' ' < "$W/prepare-calls.txt")"
+fi
+rm -f "$W/rules-hold"
+OUT="$(run_wave 1)"
+if grep -qx '202' "$W/prepare-calls.txt"; then
+  ok "without the HOLD the saved slot resumes in the next wave"
+else
+  no "without the HOLD the saved slot resumes in the next wave" "$OUT"
+fi
+rm -f "$W/rules-hold"
 
 printf '\n%s pasaron, %s fallaron\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

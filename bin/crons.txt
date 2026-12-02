@@ -59,6 +59,7 @@ solidcraft-reporte-diario   | 16,46 * * * *       | bin/daily-report.py     | - 
 solidcraft-gc-disk          | 14,44 * * * *       | bin/gc-disk.sh         | -             | limpia el disco: artefactos y targets muertos
 solidcraft-loop-status      | 6,36 * * * *        | bin/loop-status.py      | -             | el estado del loop en el chat, sin LLM
 solidcraft-wave             | */10 * * * *        | bin/wave.sh           | -             | la wave: cierra los slots terminados y arranca los agentes libres
+solidcraft-rules-gate       | 25 */6 * * *        | bin/rules-gate.sh     | upstream-rules | upstream's rules against the reviewed ones, before a new issue (replaces the external automation solidcraft-rules-watch)
 # SACADOS DEL REGISTRO (2026-11-21):
 # - solidcraft-ping-ready: pedia el label approved-for-ci en cada head sha. La guia
 #   de upstream (.agents/skills/solidcraft-babysit-pr/SKILL.md) dice "Don't ask

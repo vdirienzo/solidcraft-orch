@@ -77,13 +77,13 @@ fi
 
 # el grafo real declara los nodos que el brief exige
 faltan=""
-for n in buscar-issue claim-verify causa-raiz test-red fix dup-scan draft-pr \
+for n in upstream-rules buscar-issue claim-verify causa-raiz test-red fix dup-scan draft-pr \
          comment-watch revisar-comentarios pipeline gate-queue gate \
          gate-baseline verify-pr ci-upstream; do
   grep -q "^  - id: $n$" "$WORKFLOW" || faltan="$faltan $n"
 done
-[ -z "$faltan" ] && ok "el grafo declara los 15 nodos del proceso de un issue" \
-                  || no "el grafo declara los 15 nodos (faltan:$faltan)"
+[ -z "$faltan" ] && ok "the graph declares the 16 nodes of an issue's process" \
+                  || no "the graph declares the 16 nodes (missing:$faltan)"
 
 # el runner y el validador viven al lado del workflow
 [ -f "$ORCH_DIR/bin/workflow-runner.sh" ] && ok "el runner esta al lado del validador" \

@@ -92,6 +92,22 @@ export WORKTREES_DIR="$TMP/wt"
 export UPSTREAM_REPO="vdirienzo/solidcraft"
 bash "$REPO_ROOT/bin/merge-state.sh" --bootstrap >/dev/null 2>&1
 
+# THE RULES GATE (2026-12-02): a fake one, outside the PATH. What it says is
+# set by FAKE_RULES_RC and FAKE_RULES_VERDICT; its pack has one line that the
+# brief is searched for. The real gate has its own suite
+# (bin/test-rules-gate.sh).
+mkdir -p "$TMP/fakes"
+echo "PACK-LINE-FROM-THE-GATE: Never crash." > "$TMP/pack-fake.md"
+cat > "$TMP/fakes/rules-gate.sh" <<STUB
+#!/usr/bin/env bash
+echo "RULES_VERDICT=\${FAKE_RULES_VERDICT:-PASS}"
+echo "RULES_SHA=feedfacecafe0123456789"
+echo "RULES_PACK=$TMP/pack-fake.md"
+echo "RULES_CHECKED_AT=2026-12-02T00:00:00Z"
+exit \${FAKE_RULES_RC:-0}
+STUB
+export RULES_GATE_BIN="$TMP/fakes/rules-gate.sh"
+
 # --- 1. state-set.py ---------------------------------------------------------
 python3 "$REPO_ROOT/bin/state-set.py" slots "9001" '{"status":"prepared","phase":"prueba"}' >/dev/null 2>&1
 if python3 - "$ORCH/state.json" <<'PY'
@@ -126,6 +142,24 @@ if grep -q "9001" "$BRIEF" 2>/dev/null && grep -q "issue-9001" "$BRIEF" 2>/dev/n
 else
   no "el brief tiene el issue y el worktree del slot" "$BRIEF"
 fi
+if grep -q "feedfaceca" "$BRIEF" 2>/dev/null && grep -q "PACK-LINE-FROM-THE-GATE" "$BRIEF" 2>/dev/null \
+   && ! grep -q "{{UPSTREAM_RULES}}\\|{{RULES_SHA}}" "$BRIEF" 2>/dev/null; then
+  ok "the brief carries the rules commit and the text of upstream's pack"
+else
+  no "the brief carries the rules commit and the text of upstream's pack" "$BRIEF"
+fi
+if python3 - "$ORCH/state.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+slot = (data.get("slots") or {}).get("9001") or {}
+raise SystemExit(0 if slot.get("rules_sha", "").startswith("feedfacecaf") and slot.get("rules_verdict") == "PASS" else 1)
+PY
+then
+  ok "the slot's state says which rules it was prepared under (rules_sha, rules_verdict)"
+else
+  no "the slot's state says which rules it was prepared under (rules_sha, rules_verdict)"
+fi
 if bash "$REPO_ROOT/bin/slot-lock.sh" --slot 9001 --status >/dev/null 2>&1; then
   no "el lock del slot queda tomado mientras el slot vive"
 else
@@ -143,6 +177,23 @@ then
 else
   no "el slot queda anotado en el estado (sobrevive a la sesion)"
 fi
+
+# --- 2b. UNREVIEWED RULES DO NOT LET A NEW ISSUE START (2026-12-02) ---------
+OUT="$(FAKE_RULES_RC=1 FAKE_RULES_VERDICT=HOLD bash "$REPO_ROOT/bin/prepare-slot.sh" 9003 "test" 2>&1)"
+RC=$?
+if [ "$RC" = "7" ] && [ ! -d "$WORKTREES_DIR/issue-9003" ] && printf '%s' "$OUT" | grep -q "HOLD"; then
+  ok "with the rules on HOLD a new issue does not start (rc=7, no worktree)"
+else
+  no "with the rules on HOLD a new issue does not start" "rc=$RC: $OUT"
+fi
+if bash "$REPO_ROOT/bin/slot-lock.sh" --slot 9003 --status >/dev/null 2>&1; then
+  ok "a rules HOLD does not leave the slot's lock taken"
+else
+  no "a rules HOLD does not leave the slot's lock taken"
+fi
+OUT="$(FAKE_RULES_RC=6 FAKE_RULES_VERDICT=UNKNOWN bash "$REPO_ROOT/bin/prepare-slot.sh" 9003 "test" 2>&1)"
+[ "$?" = "7" ] && ok "with the rules UNKNOWN a new issue does not start either (rc=7)" \
+  || no "with the rules UNKNOWN a new issue does not start either" "$OUT"
 
 # --- 3. un claim que no esta libre ------------------------------------------
 # Otro autor tiene PRs abiertos que mencionan los issues (#9001 para el
@@ -206,6 +257,19 @@ if [ "$RC" = "3" ] && printf '%s' "$OUT" | grep -q "claim-verify rc=1"; then
   ok "el PR de otro en la rama del slot no cuenta como nuestro (rc=3, con el motivo)"
 else
   no "el PR de otro en la rama del slot no cuenta como nuestro" "rc=$RC: $OUT"
+fi
+bash "$REPO_ROOT/bin/slot-lock.sh" --slot 9007 --release >/dev/null 2>&1
+git -C "$UP" worktree remove --force "$WORKTREES_DIR/issue-9007" >/dev/null 2>&1
+python3 "$REPO_ROOT/bin/state-set.py" --delete slots "9007" >/dev/null 2>&1
+# A slot with OUR PR resumes even with the rules on HOLD: the claim lapses
+# if nobody pushes, and the brief carries upstream's new text.
+export GH_FAKE_LIST="$TMP/propio.json"
+BRIEF7="$(FAKE_RULES_RC=1 FAKE_RULES_VERDICT=HOLD bash "$REPO_ROOT/bin/prepare-slot.sh" 9007 "test" 2>/dev/null)"
+RC=$?
+if [ "$RC" = "0" ] && grep -q "HOLD" "$BRIEF7" 2>/dev/null && grep -q "PACK-LINE-FROM-THE-GATE" "$BRIEF7" 2>/dev/null; then
+  ok "a slot with our PR resumes with the rules on HOLD, and its brief says so"
+else
+  no "a slot with our PR resumes with the rules on HOLD" "rc=$RC: $BRIEF7"
 fi
 bash "$REPO_ROOT/bin/slot-lock.sh" --slot 9007 --release >/dev/null 2>&1
 git -C "$UP" worktree remove --force "$WORKTREES_DIR/issue-9007" >/dev/null 2>&1
