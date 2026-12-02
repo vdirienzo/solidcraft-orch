@@ -8,7 +8,11 @@ TARGET_DIR: {{TARGET_DIR}}
 Nobody is watching and you cannot ask questions. Follow
 `.agents/skills/solidcraft-full-stop/SKILL.md` in the worktree; it routes to the
 file-pr, babysit-pr and area skills. `AGENTS.md` is the law. If `.agents/skills/` is
-missing, the branch is old: rebase it onto `origin/main` first.
+missing, the branch is old: rebase it onto `origin/main` first. Upstream's law of
+today: a message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
+`tr!("ui.saved", path = &path)`; a run-time id with `tr_by_id`), never with
+`app.tr(...)` or `Locale::format`, and never with the `app.tr_label` adapter;
+`AGENTS.md` also routes plugin work to `skills/solidcraft-plugins/SKILL.md`.
 
 ## What is different here
 1. **Claim first, before any code**, unless OUR PR above is a number:

@@ -1,7 +1,8 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-11-29 (sesión del 29, la que cerró los slots de la noche del 28 y abrió el
-ciclo 5)
+Actualizado: 2026-11-30 (sesión del 30: cerró el ciclo 5 —#24062 FUSIONADO—, abrió el ciclo 6
+—#18817, PR #24315 en draft y verde— y paró el ciclo 6 a petición de la persona: los agentes
+cancelados y el worktree vacío)
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -47,6 +48,8 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 | **#23859** | seguimiento de #23548: la redundancia en una base y una pose | **FUSIONADO** 2026-11-28T21:27:12Z (`d307c6d1a6`). Sus 3 hilos: respondidos y resueltos |
 | **#23865** | seguimiento de #23672: un paso de rollback del usuario sobrevive al Cancel | **FUSIONADO** 2026-11-28T23:18:11Z (`05ba7e6119`), **con el arreglo del hallazgo Major dentro** (el arreglo se pusheó antes de la fusión). Hilo respondido y resuelto |
 | **#23966** | seguimiento de #23859: el lift de un centro compartido sale de cada cuerda | **FUSIONADO** 2026-11-29T04:03:09Z (`fix-21119`). Sus 2 hilos: respondidos y resueltos |
+| **#24062** | ciclo 5: el `snapshot` no lee el `pbr` (#22983) | **FUSIONADO** 2026-11-29T15:02:44Z (`648b610c8a`). Issue #22983 cerrado |
+| **#24315** | ciclo 6: el badge de una tangente se dibuja en el punto de contacto (#18817) | **ABIERTO en DRAFT**, verde y sin conflictos (head `e327cee75d`, 32 checks en verde). La persona paró el ciclo antes de marcarlo listo |
 
 - Los issues **#9223** y **#21119** están CERRADOS.
 - **Seis merges y cero PRs abiertos**: la cola de merge del repo fusiona en minutos desde que el
@@ -60,32 +63,46 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE
 
-1. **Ciclo 5 — #22983: el PR #24062 está VERDE y espera al maintainer.**
-   - El **triage ya está hecho**: el síntoma se reproduce exacto en `main` (`0a57c2ca86`, v0.52.0) y
-     el alcance es **solo la mitad del `snapshot`** (el bug); la del `render` casi negro es una
-     decisión de producto. Informe: `/tmp/opencode/findings-22983.md`.
-   - El **arreglo está hecho** (3 commits, 11 ficheros): el acabado viaja con su `look` (`SceneMesh`
-     lo lleva, el motor lo llena, la captura lo mete en la paleta y el shader acaba solo las caras
-     que lo tienen). La imagen **sin** acabado es byte a byte la de antes. Informe:
-     `/tmp/opencode/findings-22983-fix.md`.
-   - El **hallazgo de CodeRabbit** (una paleta llena no puede darle su acabado a la entrada 0) está
-     **arreglado, respondido y resuelto**: `7a42929d02`.
-   - **CI verde con los tests pesados**: "ci success; 0 failed, 0 pending; heavy tests success; 0
-     unresolved threads; labels: approved-for-ci". `mergeable_state: clean`. **No fusionamos, no
-     encolamos y no pedimos `ready to merge`**: eso es del maintainer.
-   - **El slot está CERRADO** (29-11): worktree, target y lock fuera. Queda el target tibio
-     `targets/triage` (la caché caliente de la caja: el siguiente ciclo ahorra ~17 min de build).
-   - **Lo que sigue**: esperar la fusión (la cola del repo fusiona en minutos cuando el maintainer
-     pone `ready to merge`) y comprobar el estado del PR antes de darlo por fusionado.
-2. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
+1. **Ciclo 6 — #18817: el PR #24315 está VERDE, en DRAFT, y la persona paró el ciclo (30-11).**
+   - **El trabajo está HECHO y PUSHEADO**: rama `fix-18817` en el fork, head `e327cee75d`
+     (test RED `2799ac38fa` → arreglo `16d538cee5` → merge de `main` `e327cee75d`). Diff: 5
+     ficheros, +98/−9. El badge de una tangente se dibuja ahora en el punto de contacto; el
+     motor (`sketch.glyphs`) y la UI (`glyph_anchors`) preguntan al sketch por ese punto
+     (`crates/sketch::tangent_touch_point`).
+   - **El body del PR está completo** (Change, `Fixes #18817`, `Changes a default: no`,
+     Validation con los valores medidos, Screenshots, Integration status) y **la media está
+     publicada** en la rama `pr-media-18817` del fork (`evidence/18817/`).
+   - **El PR está verde y sin conflictos**: `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`,
+     32 checks en verde.
+   - **El slot está CERRADO** (30-11): worktree, target y lock fuera (la persona lo pidió:
+     "cancela el issue para los agentes y vacía el worktree"). Quedan en el fork las ramas
+     `fix-18817` y `pr-media-18817`.
+   - **El body del PR tiene dos frases viejas** (la persona paró el ciclo en mitad del gate):
+     `## Integration status` nombra la base vieja (`80e86a9f68` / `516c0a15a4`) y el párrafo del
+     gate dice "tres fallos preexistentes" cuando en el árbol ya mergeado se vieron **nueve** y
+     **la comparación contra el `main` de upstream no terminó** (la matamos). Hay que corregir
+     esas dos frases antes de marcar el PR listo: el body no puede afirmar que los nueve son
+     preexistentes.
+   - **Lo que sigue, si la persona lo retoma**: (1) corregir esas dos frases del body;
+     (2) `gh pr edit --title "Sketch: a tangent constraint's badge sits on the point where the
+     curves touch" -R tangency-labs/solidcraft` (el título listo **no** lleva el `(#18817)`) y
+     `gh pr ready 24315`; (3) el CI de upstream (los tests pesados los arranca el maintainer con
+     `approved-for-ci`: no lo pedimos); (4) responder y resolver los hilos de CodeRabbit;
+     (5) `bash bin/close-slot.sh 18817 24315` otra vez (o nada: el slot ya está cerrado).
+   - **Ojo**: `origin/main` se mueve muy rápido (el PR quedó `CONFLICTING` dos veces el 29-11 y
+     el 30-11). Si se retoma, mergear `origin/main` y **volver a medir el RED/GREEN**.
+2. **Ciclo 5 — #22983: FUSIONADO.** El PR #24062 se fusionó el 29-11T15:02:44Z (`648b610c8a`) y
+   el issue #22983 está cerrado. Su hallazgo de CodeRabbit ya estaba arreglado, respondido y
+   resuelto antes del merge (`7a42929d02`). No queda nada pendiente de este ciclo.
+3. **Los slots 9223 y 21119 están CERRADOS** (29-11): los worktrees y los targets se fueron, los
    locks se soltaron, 78 GB liberados. Y los restos de los ciclos cerrados también: los worktrees
    `red-21119`, `main-9223`, `main-wt` y `prmedia`, y los targets `scratch9223` (39 GB) y
    `red-21119` (6 GB). `/home` pasó del 93% al **62% (154 GB libres)** y el tmpfs de `/tmp` del 38%
    al 8%. Queda el target tibio `targets/triage` (11 GB, con el binario del CLI: reusarlo).
-3. **La cron del bucle NO está instalada** (`crontab -l` vacío): esta sesión ES el bucle. Si
+4. **La cron del bucle NO está instalada** (`crontab -l` vacío): esta sesión ES el bucle. Si
    quieres que el bucle siga solo entre sesiones: `bash bin/install-crontab.sh` (lee `bin/crons.txt`).
    Ojo: con la cron instalada, la wave arranca agentes sola; el ciclo 5 ya tiene su subagente.
-4. **Token pesado huérfano**: si un subagente muere con el token tomado, el token queda huérfano y
+5. **Token pesado huérfano**: si un subagente muere con el token tomado, el token queda huérfano y
    **toda la caja espera**: `bash bin/slot-lock.sh --list`, comprobar que el dueño está muerto
    (`cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid` y `ps -p <pid>`) y
    `bash bin/slot-lock.sh --heavy --release`. Pasó esta noche (el agente de #23859 murió a las
@@ -102,7 +119,38 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 - Cuando diga CAMBIÓ: `bash bin/rules-snapshot.sh --diff`, revisar `RULES.md` y `prompts/`, y solo
   entonces `bash bin/rules-snapshot.sh --update`.
 
-### Lo que esta sesión (29-11) cambió de verdad
+### Lo que esta sesión (30-11) cambió de verdad
+
+- **El ciclo 5 (#22983) está FUSIONADO**: el PR #24062 aterrizó el 29-11T15:02:44Z (`648b610c8a`) y
+  el issue #22983 está cerrado. La cola del repo lo llevó (el maintainer puso `approved-for-ci` y
+  `ready to merge`): **nosotros nunca fusionamos**.
+- **El ciclo 6 (#18817) está a medio camino pero con TODO el trabajo pusheado**: PR #24315 en
+  draft, verde (32 checks) y sin conflictos, con el test RED, el arreglo, el merge de `main`, el
+  body completo y las capturas publicadas. Lo único que falta es la mecánica de publicarlo
+  (título sin el número + `gh pr ready`) y la espera del CI.
+- **La persona paró el ciclo 6** ("cancela el issue para los agentes y vacía el worktree"): se
+  mataron los procesos del subagente (un `nextest` de `solidcraft-ui-egui` a medio hacer), se
+  soltaron el token pesado y el lock del slot, se borraron el worktree y el target del slot, y se
+  limpió lo nuestro de `/tmp` (el binario de la app, 1,3 GB, y los scripts de captura). **Lo que
+  no se tocó**: la otra sesión que corre en esta caja (`/home/user/Projects/solidcraft-woodwork`,
+  procesos `ww-*` en `/tmp/opencode`) — no es nuestra.
+- **La regla del upstream se movió** (la skill `solidcraft-ui-text` ahora lee los mensajes con
+  `tr!("ui.id")`, no con `app.tr(...)`): un subagente revisó `RULES.md` y los prompts, los
+  corrigió y refrescó el snapshot → el veredicto de las reglas dice OK en las cuatro
+  comprobaciones.
+- **Dos lecciones nuevas** (36 y 37) en `reports/lecciones-2026-11-27.md`: buscar el **texto** del
+  error en el historial de upstream (el `-S` de `git log`) antes de gastar un triage (así se
+  detectó que #23298 ya estaba arreglado), y el orden real de los argumentos de `state-set.py`.
+- **El disco**: `/home` está al **42% (234 GB libres)**. El 30-11 se borraron las dos cachés: la
+  de builds `targets/triage` (108 GB) y la de sccache (61 GB) — **la caja arranca sin caché
+  caliente**: el primer build de un slot vuelve a pagar el cold build (~20 min para
+  `solidcraft-ui-egui`). Los dos directorios siguen existiendo (y el symlink
+  `~/.local/share/solidcraft-orch/targets/triage` sigue resolviendo), así que los scripts que los
+  esperan no se quejan.
+- **El estado** quedó limpio y comprobado: `merge-state.sh --check` dice IDENTICO, sin slots, con
+  el PR #24315 anotado en `open_prs`.
+
+### Lo que la sesión anterior (29-11) cambió de verdad
 
 - **Los slots de los ciclos 3 y 4 están cerrados**: los worktrees y los targets se fueron (78 GB),
   los locks sueltos y el estado sin slots ni PRs abiertos. `#23966` se fusionó a las 04:03Z, así

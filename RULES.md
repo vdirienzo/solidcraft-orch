@@ -61,6 +61,12 @@ midió), para leerlo sin esperar a la entrega del job.
   El bot asigna, pone `in progress` y comenta "Claimed by @...": ese comentario es el registro de
   quién tiene el issue. Un reclamo sin PR caduca a las 72 h; con PR, a los 14 días sin pushes.
 - **El PR se abre listo para revisión** cuando el cambio está hecho: el draft es solo el reclamo.
+- **Texto de UI (2026-11-29)**: la skill `solidcraft-ui-text` de upstream cambió el paso 2: un mensaje
+  se lee con `tr!("ui.some_id")` (los placeholders, por nombre: `tr!("ui.saved", path = &path)`; un
+  id de runtime, con `tr_by_id`), ya no con `app.tr(...)` ni `Locale::format`, y `app.tr_label` queda
+  solo para las tablas viejas. El mismo cambio agrego al router de `AGENTS.md` la skill de plugins
+  (`skills/solidcraft-plugins/SKILL.md`, la del MCP de la app): el agente que autorice o empaquete
+  un plugin la lee.
 
 ## Solo de este orquestador
 

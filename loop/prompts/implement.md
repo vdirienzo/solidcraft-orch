@@ -97,7 +97,10 @@ contradicen, gana el repo.
   tocan el mismo archivo y no se pisan. (Para **cambiar** un mensaje que ya
   existe, sí: se edita el catálogo.) No ordenes nada: el pliegue de los
   pendientes (`fold-pending`) lo corre el workflow en `main` después del merge,
-  nunca en un PR.
+  nunca en un PR. El mensaje se lee con `tr!("ui.<id>")` (los placeholders, por
+  nombre; un id de runtime, con `tr_by_id`), **no** con `app.tr(...)` ni
+  `Locale::format`, y nada de `app.tr_label` (salvo las tablas viejas): lo dice
+  `.agents/skills/solidcraft-ui-text/SKILL.md`.
 
 ## Prohibido
 

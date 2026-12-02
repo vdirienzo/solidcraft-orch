@@ -1,6 +1,6 @@
-# upstream 0ae5a3f7430dbcbe328d57dedc68cb92e016786e
+# upstream 59eca8d7e86934a25b2108a9d642f73fd0c15dd4
 # ref origin/main
-# taken 2026-11-28T15:20:10Z
+# taken 2026-11-29T21:12:56Z
 dbaa98cd4165f8476c1c0227f81557fbbaaed4c630b75b82d1728e6c5b479e18  .agents/skills/solidcraft-agent-tools/SKILL.md
 897fc2a74bd9fe84b54e30ff25b3f42b22dbd4f34d3a6eff17c39fb3818c22c2  .agents/skills/solidcraft-babysit-pr/SKILL.md
 947b0a8705febcf2a428bed603e6c1397f770a1104512385345091e61ffc8a78  .agents/skills/solidcraft-commands/SKILL.md
@@ -20,10 +20,10 @@ bc2fd2bd17c5f2c8824d4b831628cc2660413822372636bd9cb47bfc601a29af  .agents/skills
 2cfb6e283cf5e3a9910abcaf16d5f5b80d70a193e73275b35014fa7baa3bd14f  .agents/skills/solidcraft-shared-controls/SKILL.md
 a3be5b65424dae849e7cb9736bff3f4c8515a05c110919853843be772a17a422  .agents/skills/solidcraft-takeover/SKILL.md
 69e18a043361122d3ec754e5a205c3af44711aa4f5c3a4dc4da559906d416446  .agents/skills/solidcraft-tests/SKILL.md
-ac4a57c3e9c1821bbdae0955702e8c9e77b038a926070dbbb90a6e7077cd777c  .agents/skills/solidcraft-ui-text/SKILL.md
+d74b7986b7f6271c13b9fe3ceb2cfcbbdc0eb141fe4649ff8ffc7a47e5e81d62  .agents/skills/solidcraft-ui-text/SKILL.md
 19fce2a31306b3ec1a944a17cc9a86aaa5832e2660d9c3d5e018e76f5057b2ee  .agents/skills/solidcraft-ui/SKILL.md
 da8abf309bd9d5f20a6102ebe9df4dcba0173b3eeba7b6ec4c3c9da6dbf5aa86  .github/pull_request_template.md
-dbbcfd4f1e97ecec0b51fc0e295b6936a31a1a491ac8955ef12b44544a71d5fb  AGENTS.md
+3b5487bfc6cbedb6380250e5a84f3aa82e13f4b8d36a31fed728027c2d1652ba  AGENTS.md
 4b686acfdc946b64b56b5e173911cd73ca7c240da228257ec3bad9012dd11a99  CONTRIBUTING.md
 fe5400ba69f34e4f84f0f2e27ae2fd9212454c2f8bd1412c5b7ea24144fba9df  scripts/claim/claim.js
 5b3f9a45f44f8baa3a4afe7a2be1d1d0cd25a8ab1abb820e8ca323464be98427  scripts/pr-checks/pr-checks.js

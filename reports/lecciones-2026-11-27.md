@@ -490,3 +490,57 @@ cambio en el prompt**. Un brief de 120 líneas que el agente tiene que leer, int
 es una fuente de fallos; el mismo contenido en el prompt, directo, es una fuente de menos. El
 brief sigue siendo el documento (para la próxima sesión y para el repositorio), pero el prompt
 lleva lo que el agente necesita para empezar a trabajar ya.
+
+## 36. Buscar el TEXTO del error en el historial de upstream cuesta segundos y evita un ciclo entero
+
+El scorer de issues (`bin/next-issue.py`) dio el primer puesto a **#23298** (COIL: "the coil's
+profile must be on a plane through its axis; this plane is across it"): bug, `area:sketch`, con
+pasos de reproducción y un volcado de parámetros, sin comentarios, reciente. Todo lo que el
+scorer puntúa. Y estaba **ya arreglado**: el PR #23310 (merge `ee857bf17b`, 2026-11-27T23:25Z) le
+devolvió a las secciones a través del eje el comportamiento de 0.50, y **su test de regresión**
+(`coil_cuts_from_end_face_sectors_make_helical_flutes`) es el escenario del propio #23298.
+
+El check que lo dijo es de dos líneas y tarda segundos:
+
+```bash
+git log --oneline -S "<el texto exacto del error del issue>" origin/main -- crates/ solidcore/ apps/
+```
+
+Ese `git log -S` devuelve el commit que **introdujo o quitó** el mensaje exacto. Si el mensaje que
+el reporter copió **no existe ya en el checkout**, el issue es viejo o ya está arreglado: no se
+reclama, no se comenta. Y si el mensaje existe pero en otro sitio, ese sitio es la capa.
+
+El segundo check es el que más valor da: **el test de regresión que añade el PR que lo arregló
+dice si el escenario del issue está cubierto**. Un PR que arregla la familia del issue y cuyo test
+regresión es el escenario exacto del reporter es la prueba de que no hay nada que arreglar.
+
+**Lección.** El scorer de issues no sabe lo que se arregló ayer en upstream: puntúa el texto del
+issue, no el estado del repo. Antes de gastar un triage (y un slot, y ~4 h de un subagente) en el
+primer candidato, **dos búsquedas en el historial** (`--grep="#N"` para el número y `-S "<error>"`
+para el texto) lo descartan si hace falta. Y el árbol de trabajo tiene que estar al día: el
+checkout local estaba **733 commits** atrás de `origin/main` (los merges del repo van deprisa) y
+un `git merge --ff-only origin/main` lo puso al día antes de buscar.
+
+## 37. `state-set.py` pide la CLAVE del estado, no el fichero del grupo
+
+`python3 bin/state-set.py prs open_prs '{}'` **no** vacía `open_prs`: el primer argumento es la
+clave de primer nivel del estado (`open_prs`), y el script busca solo en el manifiesto qué fichero
+la guarda. Con `prs` como concepto, el manifiesto no lo conoce, así que el script se inventó un
+grupo: `state/prs.json` quedó con `{"open_prs": {...}, "prs": {"open_prs": {}}}` (una clave
+inventada, que la lección 32 ya había visto aparecer y que el merge no tolera).
+
+Lo que sí funciona:
+
+```bash
+python3 bin/state-set.py open_prs 24062 '{"number": 24062, "issue": 22983, ...}'  # escribe
+python3 bin/state-set.py --delete open_prs 24062                                   # borra la entrada
+```
+
+Y cuando el contenedor es una lista de entradas, la clave es la de la entrada (`number`, `pr` o
+`issue`), no el índice.
+
+**Lección.** Cuando un script del orquestador no hace lo que dice su cabecera, **léelo antes de
+insistir**: el orden de los argumentos no es el que uno supone. Y el estado se comprueba:
+`bash bin/merge-state.sh --check` tiene que decir "IDENTICO"; si no, el artefacto y la fuente no
+cuentan lo mismo y el próximo que lea el estado se lleva una sorpresa.
+
