@@ -126,8 +126,9 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 ### Lo que esta sesión (03-12) cambió de verdad
 
 - **Tres ciclos cerrados**: **#25700 (#25693) FUSIONADO** el 03-12T08:38Z (el lanzador sin
-  archivo trae la ventana al frente); **#25876 (#25739)** y **#25736 (#25663)** listos, con
-  `approved-for-ci` y `ready to merge`, en la cola de fusión.
+  archivo trae la ventana al frente); **#25876 (#25739) FUSIONADO** el 03-12T15:10Z, y **#25736 (#25663)** listo, con
+  `approved-for-ci` y `ready to merge`, en la cola de fusión. Sigue abierto **#25747** (Convert Mesh y
+  dos triángulos de ancho cero dependientes).
 - **El mantenedor corrigió un caso borde nuestro en #25700** (`20d2b2037`): un lanzamiento con
   opción propia y sin archivo entraba a la rama del hand-off, contaba como entregado y salía sin
   ventana. La condición vieja (`files.is_empty() || …`) era una sonda, no un “tengo algo que
