@@ -44,7 +44,8 @@ documents and briefs cite still exist).
 - **Kernel or feature (2026-12-02)**: a hard rule of `AGENTS.md` changed. A kernel operation (one
   any CAD app needs: booleans, blends, intersections, fits, meshes, STEP) goes in `solidcore/`; the
   math of ONE feature (a cam profile, a sheet-metal flat pattern, shaft spline teeth) goes in a
-  SolidCraft feature crate that calls the kernel through `kernel-api`
+  `crates/feature-*` crate: plain values from `cad-values`, maths from `crates/math` (no module of
+  its own), the kernel only through `kernel-api`, and no `solidcore*` dependency
   (`.agents/skills/solidcraft-layers/SKILL.md`, step 0; also `solidcraft-kernel-rules`,
   `solidcraft-contributing` and `CONTRIBUTING.md`, "Kernel work goes in solidcore/"). Feature math
   **can** be done on this box; the veto (rule 5) is only for a change inside `solidcore/` or
@@ -63,7 +64,7 @@ documents and briefs cite still exist).
   an existing test or golden, with the derivation (a closed form, a rounding analysis, a certified
   bound; "matches the new output" is not a reason). The skills (`solidcraft-file-pr`,
   `solidcraft-kernel-rules`) ask for it on any test; upstream's parser only enforces it when the
-  diff also touches kernel source (`solidcore/`, `crates/smlib/`). The brief follows the skills:
+  diff also touches kernel source (`solidcore/`). The brief follows the skills:
   adding it is never wrong. New tests need no line. And an expected value is never changed, a
   bound never loosened and a test never `#[ignore]`d to get green.
 - **Media**: upstream asks for pictures in two cases only: a visible UI change, or a change in how
@@ -108,8 +109,8 @@ documents and briefs cite still exist).
 4. No status comments, and never ask for `approved-for-ci` (the maintainer adds it).
 5. This box (12 cores, 15 GB) does not build or test the kernel: issues whose fix changes
    `crates/kernel` or `solidcore/` are vetoed. Upstream accepts them; the veto is ours, because of
-   the machine. A feature's math (in its feature crate, through `kernel-api`) is not kernel and is
-   not vetoed. The agent compiles only under the heavy token (rule 6), never the whole workspace.
+   the machine. A feature's math (in its `crates/feature-*` crate, through `kernel-api`) is not
+   kernel and is not vetoed. The agent compiles only under the heavy token (rule 6), never the whole workspace.
 6. One heavy build at a time: `bash bin/slot-lock.sh --heavy --take --wait 3600`, with `nice`.
    If a subagent dies holding the token, the token is orphaned and **the whole box waits**: look
    at `bash bin/slot-lock.sh --list`, check that the token's owner is dead

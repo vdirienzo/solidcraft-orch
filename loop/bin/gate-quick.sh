@@ -1863,17 +1863,14 @@ phase() {
   return "$status"
 }
 
-# SMLIB (2026-11-03): the feature smlib of the CLI is on BY DEFAULT
-# (apps/solidcraft-cli/Cargo.toml: default = ["raytrace-cpu", "smlib", "profile"]).
-# A scoped build WITHOUT the cli compiles the kernel without SMLib, and then EVERY
-# geometric test fails with "SMLib extrude: not supported yet: this build has no
-# SMLib": 2210 FALSE failures in the gate of the slot 9086, and the same shape of
-# false red in every gate whose scope did not happen to include the cli. The
-# upstream CI builds the whole workspace, so it always has SMLib, and its
-# tests/KNOWN_FAILING_TESTS only lists 43 failures. The cli is added to the scope
-# here so the feature unifies with the crates under test, exactly like upstream.
-# Without this, a green branch reads as a red one and the agent goes to fix tests
-# that the upstream does not even run.
+# THE CLI IN THE SCOPE (since 2026-11-03). The CLI used to carry the `smlib`
+# feature (`default = ["raytrace-cpu", "smlib", "profile"]`), and a scoped
+# build without it compiled the kernel without native geometry: every
+# geometric test failed with "this build has no SMLib" (2210 false failures in
+# the gate of slot 9086). Upstream removed that feature on 2026-12-02 (the
+# kernel is reached through `crates/kernel` now), but the CLI stays in the
+# scope: it is the workspace member that builds like upstream's whole-workspace
+# CI, and it costs one package beside the crates under test.
 SMLIB_PACKAGE=solidcraft-cli
 if [ -n "${SCOPE:-}" ]; then
   case " $SCOPE " in

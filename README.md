@@ -258,7 +258,7 @@ math). These are the rule now, not the old form:
   `feat:`/`fix:`, about 100 characters. The merge adds the `(#N)`. A follow-up says it in
   the title: `(follow-up to #23431)`.
 - **`Test change: <why the old expectation was wrong>`** only when the diff touches kernel
-  source (`solidcore/`, `crates/smlib/`) AND changes or deletes a line of an existing test
+  source (`solidcore/`) AND changes or deletes a line of an existing test
   or golden expectation. New tests need no line.
 - **A fixed test leaves `tests/KNOWN_FAILING_TESTS`.** If the fix makes a listed test pass,
   its line is removed in the same PR: the CI fails on a listed test that now passes.

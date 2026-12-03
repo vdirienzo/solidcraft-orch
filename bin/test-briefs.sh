@@ -70,7 +70,7 @@ no(){ printf 'FALLA- %s\n' "$1"; fail=$((fail+1)); }
 # Las areas con el kernel en pausa (RULES.md: booleans, fillets,
 # chamfers, shell, offsets, sweeps, lofts, threads, holes, STEP/IGES,
 # tessellation). Un brief que apunte a una de ellas tiene que decirlo.
-KERNEL_EN_PAUSA='crates/kernel|crates/smlib|solidcore/|STEP|IGES|tessell'
+KERNEL_EN_PAUSA='crates/kernel|solidcore/|STEP|IGES|tessell'
 
 # --- 1. las anclas existen -------------------------------------------------
 TMP_ROTAS="$(mktemp)"
