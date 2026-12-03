@@ -1,8 +1,8 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-11-30 (sesión del 30: cerró el ciclo 5 —#24062 FUSIONADO—, abrió el ciclo 6
-—#18817, PR #24315 en draft y verde— y paró el ciclo 6 a petición de la persona: los agentes
-cancelados y el worktree vacío)
+Actualizado: 2026-12-03 (sesión del 3: #25693 FUSIONADO como #25700; #25739 como #25876 y
+#25663 como #25736 listos y en la cola de fusión; reglas alineadas dos veces por el ida y vuelta
+de upstream; grafo y baseline arreglados. Detalle en `reports/sesion-2026-12-03.md`).
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -122,6 +122,35 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 - When it holds: `bash bin/rules-snapshot.sh --diff`, align `RULES.md`, `prompts/agent-brief.md`
   and `README.md`, and only then `bash bin/rules-snapshot.sh --mark-reviewed` (a person's act: the
   gate never runs it). The trace: `~/.local/share/solidcraft-orch/state/rules/`.
+
+### Lo que esta sesión (03-12) cambió de verdad
+
+- **Tres ciclos cerrados**: **#25700 (#25693) FUSIONADO** el 03-12T08:38Z (el lanzador sin
+  archivo trae la ventana al frente); **#25876 (#25739)** y **#25736 (#25663)** listos, con
+  `approved-for-ci` y `ready to merge`, en la cola de fusión.
+- **El mantenedor corrigió un caso borde nuestro en #25700** (`20d2b2037`): un lanzamiento con
+  opción propia y sin archivo entraba a la rama del hand-off, contaba como entregado y salía sin
+  ventana. La condición vieja (`files.is_empty() || …`) era una sonda, no un “tengo algo que
+  entregar”. Leer la rama entera antes de reusarla.
+- **Las reglas se movieron dos veces en una sesión**: 08ddd4cd09 (feature crates) y su **revert**
+  794cb25980 (#25669/#25695). `RULES.md`, `README.md`, `prompts/agent-brief.md`,
+  `bin/issue-card.py`, `bin/test-briefs.sh` y el brief de triage quedaron alineados con el revert;
+  el rules gate dice **PASS** sobre 3a5d7b3d5d (commits `3b48663` y `1ba7e97`).
+- **El grafo ya no inventa trabajo**: `workflow-runner.sh` cuenta un veredicto `SKIP` y un slot
+  fuera del estado/locks como no pendientes; test en `bin/test-workflow-runner.sh` (commit
+  `f3d84db`). `workflow-validate` OK (16 nodos, 19 aristas).
+- **Baseline refrescado** desde el `junit` del CI de `main` (run 47005164050, 08ddd4cd09), sin
+  compilar acá: dos fallos que el catálogo no lista (commit `bf36bed`).
+- **El modelo del loop** (`minimax` directo) estaba sin cuota: `$LOOP_DIR/config.env` usa
+  `opencode-go/minimax-m3.1-flash`. Es política de la máquina, no del repo.
+- **El estado** ya no lista #24315 (cerrado) y sí los tres PRs vivos; `merge-state --check`
+  IDÉNTICO.
+- **Lección de memoria**: el gate del slot y el build de otro agente a la vez matan `clippy` con
+  `signal 9` (un rojo falso). Un build pesado a la vez, y el gate espera a que no haya ningún
+  `cargo`, no solo a tener el token.
+- **Pendiente**: #25595 sigue BLOCKED por el fallo preexistente `frame_member_refusals` (su
+  arreglo es #25718, de upstream); las Actions del fork siguen deshabilitadas (422); la crontab de
+  la wave no está instalada (esta sesión fue el loop).
 
 ### Lo que esta sesión (30-11) cambió de verdad
 
