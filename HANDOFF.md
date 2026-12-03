@@ -1,8 +1,10 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-12-03 (sesión del 3: #25693 FUSIONADO como #25700; #25739 como #25876 y
-#25663 como #25736 listos y en la cola de fusión; reglas alineadas dos veces por el ida y vuelta
-de upstream; grafo y baseline arreglados. Detalle en `reports/sesion-2026-12-03.md`).
+Actualizado: 2026-12-03 (sesión del 3: #25693 FUSIONADO como #25700 y #25739 FUSIONADO como
+#25876; #25663 como #25736 en la cola de fusión; #25908 como #25945 listo; #25747 ya estaba
+arreglado upstream. Reglas alineadas tres veces por el ida y vuelta de upstream; grafo y baseline
+arreglados. La persona pidió PARAR acá: no hay issue siguiente preparado. Detalle en
+`reports/sesion-2026-12-03.md`).
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -125,10 +127,11 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### Lo que esta sesión (03-12) cambió de verdad
 
-- **Tres ciclos cerrados**: **#25700 (#25693) FUSIONADO** el 03-12T08:38Z (el lanzador sin
-  archivo trae la ventana al frente); **#25876 (#25739) FUSIONADO** el 03-12T15:10Z, y **#25736 (#25663)** listo, con
-  `approved-for-ci` y `ready to merge`, en la cola de fusión. Sigue abierto **#25747** (Convert Mesh y
-  dos triángulos de ancho cero dependientes).
+- **Cuatro ciclos cerrados**: **#25700 (#25693) FUSIONADO** el 03-12T08:38Z (el lanzador sin
+  archivo trae la ventana al frente); **#25876 (#25739) FUSIONADO** el 03-12T15:10Z (`model.edges`
+  mide en la curva exacta, no en la polilínea); **#25736 (#25663)** en la cola de fusión (el
+  motivo del import de plugin llega al reporte); **#25945 (#25908)** listo (una malla soltada se
+  inserta aunque el documento esté vacío). #25747 ya estaba arreglado upstream: no se abrió PR.
 - **El mantenedor corrigió un caso borde nuestro en #25700** (`20d2b2037`): un lanzamiento con
   opción propia y sin archivo entraba a la rama del hand-off, contaba como entregado y salía sin
   ventana. La condición vieja (`files.is_empty() || …`) era una sonda, no un “tengo algo que
