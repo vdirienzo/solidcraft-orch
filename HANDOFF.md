@@ -1,7 +1,7 @@
 # SolidCraft — handoff para la próxima sesión
 
 Actualizado: 2026-12-03 (sesión del 3: #25693 FUSIONADO como #25700 y #25739 FUSIONADO como
-#25876; #25663 como #25736 en la cola de fusión; #25908 como #25945 listo; #25747 ya estaba
+#25876; #25663 como #25736 FUSIONADO el 03-12T20:20Z; #25908 como #25945 listo; #25747 ya estaba
 arreglado upstream. Reglas alineadas tres veces por el ida y vuelta de upstream; grafo y baseline
 arreglados. La persona pidió PARAR acá: no hay issue siguiente preparado. Detalle en
 `reports/sesion-2026-12-03.md`).
@@ -129,7 +129,7 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 - **Cuatro ciclos cerrados**: **#25700 (#25693) FUSIONADO** el 03-12T08:38Z (el lanzador sin
   archivo trae la ventana al frente); **#25876 (#25739) FUSIONADO** el 03-12T15:10Z (`model.edges`
-  mide en la curva exacta, no en la polilínea); **#25736 (#25663)** en la cola de fusión (el
+  mide en la curva exacta, no en la polilínea); **#25736 (#25663) FUSIONADO** el 03-12T20:20Z (el
   motivo del import de plugin llega al reporte); **#25945 (#25908)** listo (una malla soltada se
   inserta aunque el documento esté vacío). #25747 ya estaba arreglado upstream: no se abrió PR.
   **Ojo con #25945**: su `gates/25908/scope.verdict` quedó ROJO por el HOME de la máquina (plugin
