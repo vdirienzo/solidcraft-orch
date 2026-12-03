@@ -52,7 +52,8 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
 4. **Kernel or feature (upstream's rule since 2026-12-02):** a kernel operation (one any CAD
    app needs: booleans, blends, intersections, fits, meshing, STEP) lives in `solidcore/`;
    one feature's own math (a cam profile, a flat pattern, shaft spline teeth) lives in a
-   SolidCraft feature crate that calls the kernel through `kernel-api`
+   `crates/feature-*` crate: plain values from `cad-values`, maths from `crates/math` (no
+   module of its own), the kernel only through `kernel-api`, and no `solidcore*` dependency
    (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Feature math is work you may do here.
    If the fix needs a change inside `solidcore/` or `crates/kernel`, measure the cause, write
    it down and stop with verdict `blocked`: this box does not build and test the kernel.
