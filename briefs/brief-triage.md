@@ -40,7 +40,7 @@ write the brief that the implementer agent will follow. You do NOT implement the
 4. **#15716** — "EMBOSS: operation failed": "invalid input: cylinder emboss: profile crosses a
    cylinder seam or endcap boundary".
 5. **#11406** — "Convert Mesh fails on STL with degenerate triangles instead of skipping them".
-   The canonical of a group of four. The message comes from `solidcore/crates/solidcore-kernel/src/mesh_reconstruction/mod.rs`.
+   The canonical of a group of four. The message comes from `crates/mesh-fit/src/mesh_reconstruction/mod.rs`.
 
 **Reject without trying** anything whose fix would land in `solidcore/` or `crates/kernel`: this
 box does not build the kernel, so such a PR is vetoed by the machine's policy (candidate 5 is very

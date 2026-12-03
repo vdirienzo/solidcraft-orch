@@ -52,8 +52,7 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
 4. **Kernel or feature (upstream's rule since 2026-12-02):** a kernel operation (one any CAD
    app needs: booleans, blends, intersections, fits, meshing, STEP) lives in `solidcore/`;
    one feature's own math (a cam profile, a flat pattern, shaft spline teeth) lives in a
-   `crates/feature-*` crate: plain values from `cad-values`, maths from `crates/math` (no
-   module of its own), the kernel only through `kernel-api`, and no `solidcore*` dependency
+   SolidCraft feature crate that calls the kernel through `kernel-api`
    (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Feature math is work you may do here.
    If the fix needs a change inside `solidcore/` or `crates/kernel`, measure the cause, write
    it down and stop with verdict `blocked`: this box does not build and test the kernel.
@@ -94,7 +93,7 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
   line of an existing test or golden expectation, with the derivation (a closed-form answer, a
   rounding analysis, a certified bound; "matches the new output" is not a reason). The skills
   ask for it on any test; upstream's parser enforces it when the diff also touches kernel
-  source (`solidcore/`). New tests need no line.
+  source (`solidcore/`, `crates/smlib/`). New tests need no line.
 - **Media only when it is about something to look at**: a change visible in the UI, or a change
   in how the model looks. A kernel or geometry fix proven by its tests needs none. When media
   is needed, it goes in the description as links, never in the diff, and it must not show

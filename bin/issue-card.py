@@ -58,9 +58,9 @@ GH_BIN = os.environ.get("GH_BIN") or "gh"
 VERSION = 2
 MAX_STRINGS = 6
 MAX_HITS_PER_STRING = 20
-# The parked code (RULES.md: the kernel is paused). crates/kernel is our veto;
-# upstream's pr-checks.js counts only solidcore/ as kernel source now (crates/smlib is gone).
-KERNEL_PREFIXES = ("crates/kernel/", "solidcore/")
+# The parked code (RULES.md: the kernel is paused). crates/smlib is kernel
+# source for the upstream too (pr-checks.js, KERNEL_ROOT).
+KERNEL_PREFIXES = ("crates/kernel/", "solidcore/", "crates/smlib/")
 DIFF_LIMIT = 300
 LLM_KEYS_BOOL = ("one_topic", "bug_with_repro", "maintainer_decided", "crash_without_replay", "platform_specific")
 
