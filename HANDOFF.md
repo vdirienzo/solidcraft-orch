@@ -132,6 +132,10 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
   mide en la curva exacta, no en la polilínea); **#25736 (#25663)** en la cola de fusión (el
   motivo del import de plugin llega al reporte); **#25945 (#25908)** listo (una malla soltada se
   inserta aunque el documento esté vacío). #25747 ya estaba arreglado upstream: no se abrió PR.
+  **Ojo con #25945**: su `gates/25908/scope.verdict` quedó ROJO por el HOME de la máquina (plugin
+  `woodwork` instalado y `ui_scale` 0.85); los 7 tests que fallan pasan con
+  `XDG_DATA_HOME`/`XDG_CONFIG_HOME` vacíos, y el CI del PR está en verde. La repetición del gate
+  con el entorno limpio se cortó cuando la persona pidió parar.
 - **El mantenedor corrigió un caso borde nuestro en #25700** (`20d2b2037`): un lanzamiento con
   opción propia y sin archivo entraba a la rama del hand-off, contaba como entregado y salía sin
   ventana. La condición vieja (`files.is_empty() || …`) era una sonda, no un “tengo algo que
