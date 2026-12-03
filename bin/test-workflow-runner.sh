@@ -168,6 +168,22 @@ EOF
   cp "$LOOP/gates/555/scope.verdict" "$LOOP/gates/555/scope.effective.verdict"
 }
 
+# un veredicto SALTADO (el gate no juzgo nada) y sin efectivo: no hay nada que
+# comparar contra el baseline, asi que el slot no pide gate-baseline
+veredicto_skip_sin_efectivo() {
+  cat > "$ROOT/state.json" <<'EOF'
+{"open_prs": []}
+EOF
+  : > "$ROOT/gates/queue.txt"
+  rm -rf "$LOOP/gates"; mkdir -p "$LOOP/gates/18629"
+  cat > "$LOOP/gates/18629/scope.verdict" <<'EOF'
+GATE_STATUS=skipped
+VERDICT=SKIP
+NEW_FAILURES=0
+SHA=a9732e0eb62fa2983fff72a856b8d5d77c21f810
+EOF
+}
+
 # --- 1. el estado vacio no propone nada ------------------------------------
 estado_vacio
 out="$(correr --list)"
@@ -197,6 +213,15 @@ if printf '%s' "$out" | grep "gate-queue" | grep -q "pr_draft_sin_veredicto"; th
   ok "la propuesta de gate-queue viene de la senal pr_draft_sin_veredicto"
 else
   no "la propuesta de gate-queue viene de la senal pr_draft_sin_veredicto"; printf '     %s\n' "$out"
+fi
+
+# --- 2b. un veredicto SKIP sin efectivo no pide gate-baseline --------------
+veredicto_skip_sin_efectivo
+out="$(correr --list)"
+if printf '%s' "$out" | grep -q "ningun nodo es elegible"; then
+  ok "un veredicto SKIP sin efectivo no propone gate-baseline"
+else
+  no "un veredicto SKIP sin efectivo no propone gate-baseline"; printf '     %s\n' "$out"
 fi
 
 # --- 3. con la cola con un item propone el drain --------------------------

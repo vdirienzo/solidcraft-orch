@@ -186,6 +186,31 @@ def prs_del_estado():
         agrega(entry, ("state", "estado", "status"))
     return vistos
 
+def slots_en_vuelo():
+    """Los slots que existen ahora (estado + locks), o None si el estado no lo dice.
+
+    Un veredicto crudo de un slot que ya no esta en vuelo no es trabajo pendiente:
+    los directorios de gates de ciclos cerrados se quedan ahi para siempre y el
+    runner los proponia cada vuelta. El lock es el registro durable (el estado
+    puede perder un slot), asi que el estado y los locks cuentan.
+    """
+    slots = estado.get("slots")
+    nombres = set()
+    if isinstance(slots, dict):
+        nombres.update(str(k) for k in slots)
+    elif slots is not None:
+        return None
+    else:
+        return None
+    locks = os.path.join(loop, "locks")
+    try:
+        for nombre in os.listdir(locks):
+            if nombre.startswith("slot-"):
+                nombres.add(nombre[len("slot-"):])
+    except OSError:
+        pass
+    return nombres
+
 def veredictos():
     """Los veredictos del gate (por SHA) y los slots sin veredicto efectivo."""
     base = os.path.join(loop, "gates")
@@ -263,8 +288,14 @@ if os.path.isfile(cola_ruta):
     except OSError:
         cola = []
 
-# los slots con veredicto crudo y sin efectivo: el mas reciente primero
-slots_sin_efectivo = sorted([s for s in slots if not s["tiene_efectivo"]],
+# los slots con veredicto crudo y sin efectivo: el mas reciente primero.
+# Un veredicto SALTADO no juzgo nada (no hay nada que separar del baseline) y un
+# slot que ya no esta en vuelo no es trabajo de ahora (2026-12-03).
+_en_vuelo = slots_en_vuelo()
+slots_sin_efectivo = sorted([s for s in slots
+                             if not s["tiene_efectivo"]
+                             and s["veredicto"].upper() != "SKIP"
+                             and (_en_vuelo is None or s["slot"] in _en_vuelo)],
                              key=lambda s: -s["mtime"])
 
 # --- las senales ----------------------------------------------------------
