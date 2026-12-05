@@ -149,8 +149,11 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
   `f3d84db`). `workflow-validate` OK (16 nodos, 19 aristas).
 - **Baseline refrescado** desde el `junit` del CI de `main` (run 47005164050, 08ddd4cd09), sin
   compilar acá: dos fallos que el catálogo no lista (commit `bf36bed`).
-- **El modelo del loop** (`minimax` directo) estaba sin cuota: `$LOOP_DIR/config.env` usa
-  `opencode-go/minimax-m3.1-flash`. Es política de la máquina, no del repo.
+- **El modelo del loop** (`minimax` directo) estaba sin cuota: `$LOOP_DIR/config.env` usó
+  `opencode-go/minimax-m3.1-flash` (política de la máquina, no del repo). **Actualizado el
+  05-12**: `config.env` usa `minimax/MiniMax-M4` por el proveedor directo (probado: responde),
+  y el repo ya no trae ningún modelo por defecto en el código: `MODEL` de `config.env` es el
+  único lugar donde se define (commit `ed074e8`).
 - **El estado** ya no lista #24315 (cerrado) y sí los tres PRs vivos; `merge-state --check`
   IDÉNTICO.
 - **Lección de memoria**: el gate del slot y el build de otro agente a la vez matan `clippy` con
