@@ -2358,6 +2358,14 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
   printf '%s\n' '{"type":"text","part":{"text":"dry run\n```json\n{\"phase\": \"idle\", \"summary\": \"dry run: the model was not called\"}\n```"}}' > "$TURN_LOG"
   log "DRY_RUN=1: simulated turn"
 else
+  # The model has NO default in the code: it is the policy of this machine
+  # (MODEL of $LOOP_DIR/config.env, the only place it is defined). A turn
+  # without a model is not run: it would silently use whatever model
+  # opencode defaults to.
+  if [ -z "${MODEL:-}" ]; then
+    echo "supervisor: no model: set MODEL in $LOOP_DIR/config.env" | tee -a "$ERR" >&2
+    exit 2
+  fi
   # The watchdog of the token budget: it reads the tokens the turn has spent
   # (the same ones the audit counts) and stops the turn when it goes over the
   # budget. It matches the process by the session id, so it only ever touches
@@ -2411,7 +2419,7 @@ read it themselves, they never need the content pasted here)."
   # SIGKILL after the grace period makes the deadline real.
   timeout --foreground --kill-after="${TURN_KILL_GRACE_SEC:-120}" "${TURN_BUDGET_MIN}m" \
     "$OPENCODE_BIN" run --standalone --auto \
-    --model "${MODEL:-minimax/MiniMax-M3.1-Flash}" \
+    --model "$MODEL" \
     --agent sc-orchestrator \
     --session "$SID" \
     --format json \

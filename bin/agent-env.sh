@@ -13,9 +13,11 @@
 #
 # WHY THE MODEL IS NOT IN THE CODE: the binary, the model and the name of the
 # agent are the POLICY of this machine, not code. They come from
-# $LOOP_DIR/config.env (the file that holds the policy of this machine) and
-# fall back to the values that work here. A repo that pins a model breaks on
-# the machine whose provider is not the same one.
+# $LOOP_DIR/config.env (the file that holds the policy of this machine). The
+# binary and the name fall back to the values that work here; the MODEL has
+# NO default (2026-12-05): it is defined in ONE place, MODEL of that file, and
+# a repo that pins a model breaks on the machine whose provider is not the
+# same one.
 #
 # USAGE:
 #   eval "$(bash bin/agent-env.sh)"    # sets AGENT_BIN, AGENT_MODEL, AGENT_NAME
@@ -23,7 +25,7 @@
 #
 # EXIT CODES:
 #   0  the three variables are on stdout
-#   2  the binary is not there (the loop cannot dispatch an agent)
+#   2  the binary or the model is not there (the loop cannot dispatch an agent)
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
@@ -31,7 +33,7 @@ LOOP_DIR="${LOOP_DIR:-$HOME/.local/share/solidcraft-loop}"
 CONFIG="${AGENT_CONFIG:-$LOOP_DIR/config.env}"
 
 # The policy file is a shell-ish file with comments after the value:
-#   MODEL=minimax/MiniMax-M3.1-Flash   # a comment
+#   MODEL=minimax/MiniMax-M4   # a comment
 read_policy() {
   [ -f "$CONFIG" ] || return 1
   grep -E "^[[:space:]]*$1[[:space:]]*=" "$CONFIG" 2>/dev/null | tail -1 \
@@ -42,7 +44,12 @@ read_policy() {
 AGENT_BIN="${AGENT_BIN:-$(read_policy AGENT_BIN 2>/dev/null || true)}"
 [ -n "$AGENT_BIN" ] || AGENT_BIN="opencode"
 AGENT_MODEL="${AGENT_MODEL:-$(read_policy MODEL 2>/dev/null || true)}"
-[ -n "$AGENT_MODEL" ] || AGENT_MODEL="minimax/MiniMax-M3.1-Flash"
+# The model has NO default in the code: MODEL of $CONFIG is the only place it
+# is defined. An agent without a model is not dispatched.
+if [ -z "$AGENT_MODEL" ]; then
+  echo "agent-env: no model: set MODEL in $CONFIG (or AGENT_MODEL in the environment)" >&2
+  exit 2
+fi
 AGENT_NAME="${AGENT_NAME:-$(read_policy AGENT_NAME 2>/dev/null || true)}"
 [ -n "$AGENT_NAME" ] || AGENT_NAME="build"
 

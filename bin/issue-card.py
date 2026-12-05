@@ -22,7 +22,10 @@
 # --standalone --format json -m $TRIAGE_MODEL` con un prompt fijo y corto que
 # devuelve SOLO un JSON {one_topic, bug_with_repro, maintainer_decided,
 # crash_without_replay, platform_specific, est_diff_lines, reason}. El modelo
-# es el de bin/agent-env.sh (AGENT_MODEL) salvo que TRIAGE_MODEL diga otro.
+# is the one of bin/agent-env.sh (AGENT_MODEL, which comes from MODEL of
+# config.env) unless TRIAGE_MODEL says another. There is no default in the
+# code: without a model the model half does not run and the card keeps
+# llm.error.
 # Corre en un directorio vacio (no lee el proyecto ni puede tocarlo) y con
 # techo de tiempo; el JSON se saca del ULTIMO objeto del texto del stream.
 #
@@ -230,7 +233,10 @@ def _agent_env():
 
 
 def triage_model():
-    return os.environ.get("TRIAGE_MODEL") or _agent_env().get("AGENT_MODEL") or "minimax/MiniMax-M3.1-Flash"
+    """The model of the triage, or None: there is no default in the code.
+    The model is the policy of the machine (MODEL of the loop's config.env,
+    read through bin/agent-env.sh); TRIAGE_MODEL overrides it for one run."""
+    return os.environ.get("TRIAGE_MODEL") or _agent_env().get("AGENT_MODEL") or None
 
 
 def opencode_bin():
@@ -381,6 +387,8 @@ def ground_decision(llm, issue):
 def llm_half(issue, model=None, timeout_s=None):
     """{model, ...answer, cost, tokens, elapsed_s} or {model, error}."""
     model = model or triage_model()
+    if not model:
+        return {"model": None, "error": "no model: set MODEL in the loop's config.env (or TRIAGE_MODEL)"}
     timeout_s = timeout_s or float(os.environ.get("TRIAGE_TIMEOUT_S", "240"))
     cmd = [opencode_bin(), "run", "--standalone", "--archived", "--format", "json", "-m", model, build_prompt(issue)]
     start = time.time()

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Corre una issue con OpenCode + MiniMax M3.1 Flash, en LOCAL, y deja el
-# pull request en draft.
+# Corre una issue con OpenCode + el modelo de config.env (MODEL), en LOCAL,
+# y deja el pull request en draft.
 #
 # POR QUÉ ESTO EXISTE, AL LADO DEL LOOP:
 # El loop (bin/loop.sh) spends el 70% de su tiempo en el gate local: `cargo
@@ -11,8 +11,8 @@
 # fix, escribir el test, iterar hasta que el gate pasa) y le deja al
 # MANTENEDOR la decision de mergear.
 #
-# Es el mismo agente y el mismo modelo que usa el loop (OpenCode +
-# minimax/MiniMax-M3.1-Flash, el unico provider autenticado en esta maquina),
+# Es el mismo agente y el mismo modelo que usa el loop (OpenCode + MODEL de
+# config.env, el unico lugar donde se define),
 # pero en una sola pasada y con el gate angosto: `cargo fmt` + el test del
 # crate tocado. El gate COMPLETO lo corre el CI del repo, en los runners de
 # GitHub, sin tocar esta maquina.
@@ -40,6 +40,8 @@
 #
 #   EXIT CODES (the caller reads them here and nowhere else):
 #   1  a generic failure
+#   2  the config.env is broken, or it has no MODEL (the model is the policy
+#      of the machine: there is no default in the code)
 #   7  a person has to decide: the change alters a default
 #   8  the line of the defaults is not confirmed
 #   9  the rebase failed: nothing is published
@@ -89,7 +91,7 @@ fi
 REPO="${REPO:-$HOME/solidcraft}"
 FORK="${FORK:-}"
 UPSTREAM="${UPSTREAM:-}"
-MODEL="${MODEL:-minimax/MiniMax-M3.1-Flash}"
+MODEL="${MODEL:-}"
 TIMEOUT_MIN="${TIMEOUT_MIN:-30}"
 PUBLISH=1
 DRY_RUN=0
@@ -413,6 +415,12 @@ printf '%s\n' "$CLAIM_CHECK_OUT" | grep -E '^VERDICT=' | sed 's/^/agente: /' >&2
 cd "$WORK" || exit 1
 START=$(date +%s)
 echo "agente: corre el modelo (log: $LOG)"
+# The model has NO default in the code: MODEL of $LOOP_DIR/config.env is the
+# only place it is defined (`--model prov/model` overrides it for one run).
+if [ -z "$MODEL" ]; then
+  echo "agente: no model: set MODEL in $LOOP_DIR/config.env or pass --model prov/model" >&2
+  exit 2
+fi
 timeout "${TIMEOUT_MIN}m" opencode run --standalone --auto -m "$MODEL" "$(cat "$PROMPT_FILE")" >"$LOG" 2>&1
 RC=$?
 ELAPSED=$(( $(date +%s) - START ))

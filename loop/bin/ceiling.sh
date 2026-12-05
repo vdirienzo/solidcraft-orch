@@ -8,7 +8,7 @@
 #
 #     ceiling = window - buffer
 #
-# The window is the context window of the model (MiniMax-M3.1-Flash: 1.000.000)
+# The window is the context window of the model (CONTEXT_WINDOW of config.env)
 # and the buffer is `compaction.buffer` of ~/.config/opencode/opencode.json.
 # With the buffer unset OpenCode keeps 15% of the window free (at least 16k),
 # so the default ceiling of a 1M model is 850.000.
