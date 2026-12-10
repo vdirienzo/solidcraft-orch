@@ -1,10 +1,10 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-12-03 (sesión del 3: #25693 FUSIONADO como #25700 y #25739 FUSIONADO como
-#25876; #25663 como #25736 FUSIONADO el 03-12T20:20Z; #25908 como #25945 listo; #25747 ya estaba
-arreglado upstream. Reglas alineadas tres veces por el ida y vuelta de upstream; grafo y baseline
-arreglados. La persona pidió PARAR acá: no hay issue siguiente preparado. Detalle en
-`reports/sesion-2026-12-03.md`).
+Actualizado: 2026-12-10 (sesión del 5 al 10: **trece PRs fusionados** — #25595, #27218,
+#27219, #27783, #27570, #27870, #27994, #28069, #28784, #29063, #28276, #29286 y #29298 —, el
+y dos PRs listos para revisión: el follow-up **#29888** y **#29703** (#29582). La persona pidió
+PARAR: no hay issue siguiente preparado. Detalle en `reports/sesion-2026-12-10.md`; las lecciones
+nuevas (38 a 42) en `reports/lecciones-2026-11-27.md`.)
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -40,7 +40,27 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ## Dónde estamos
 
-### Los PRs
+### Los PRs de esta sesión (05-12 a 10-12)
+
+| PR | Qué es | Estado |
+|---|---|---|
+| **#25595** | #25099: Extract to File dice por qué no puede salir | **FUSIONADO** 2026-12-06T03:48:25Z (`eac7f4dcf2`) |
+| **#27218** | #27214: Hole toma una dirección dada cuando la guardada ya no se puede evaluar | **FUSIONADO** 2026-12-06T17:18:54Z (`702b5e8b7e`) |
+| **#27219** | #27215: Hole avisa cuándo se saltó la rosca | **FUSIONADO** 2026-12-06T22:55:15Z (`8839842932`) |
+| **#27783** | #27509: un diseño viejo reconstruye y muestra la nota de rosca saltada | **FUSIONADO** 2026-12-07T08:10:02Z (`35da020a6a`) |
+| **#27570** | #27482: `snapshot --body` direcciona un cuerpo con dos puntos en el nombre | **FUSIONADO** 2026-12-07T15:56:02Z (`c1322ebbf1`) |
+| **#27870** | #27440: un punto 3D incluido conserva su id y sus restricciones | **FUSIONADO** 2026-12-07T18:18:42Z (`cf3ec74a0f`) |
+| **#27994** | #7958: Finish Sketch conserva la spline que se estaba colocando | **FUSIONADO** 2026-12-07T22:15:22Z (`fd9d981093`) |
+| **#28069** | #28024: editar un eje de construcción abre su diálogo | **FUSIONADO** 2026-12-08T09:24:26Z (`2067730909`) |
+| **#28784** | follow-up de #28024: la edición de eje vuelve a encontrar su cara | **FUSIONADO** 2026-12-08T15:05:26Z (`7b4ab1dd2e`) |
+| **#29063** | follow-up de #28024: un clic derecho confirma la edición de eje | **FUSIONADO** 2026-12-09T07:33:11Z (`3d4cb3cf7d`) |
+| **#28276** | #28236: dos cuerpos seleccionados miden su separación exacta | **FUSIONADO** 2026-12-09T07:33:11Z (`aeb5d98515`) |
+| **#29286** | #29210: Coincident mantiene el punto de una curva de sketch 3D | **FUSIONADO** 2026-12-09T14:30:20Z (`25902fbde2`) |
+| **#29298** | #26128: F11 se deja al navegador en la web | **FUSIONADO** 2026-12-09T22:11:11Z (`49ed03433d`) |
+| **#29888** | follow-up de #29298: el menú View deja de ofrecer F11 para Clean Window | **ABIERTO y listo para revisión** (head `6fb73f3011`, `mergeable`, 0 hilos). No se le pidió merge |
+| **#29703** | #29582: Update Links sigue los canvases del diseño enlazado y deja el añadido a mano | **ABIERTO y listo para revisión** (head `ae8fee5f0b`, `mergeable`, ci/PR checks/CodeRabbit en verde, 2 hilos de CodeRabbit sin resolver). No se le pidió merge |
+
+### Los PRs anteriores (histórico)
 
 | PR | Qué es | Estado |
 |---|---|---|
@@ -63,7 +83,29 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
   `cargo xtask app-geometry` (y el ledger no tiene una línea de `crates/sketch`), y ese check
   excluye el código de test.
 
-### PENDIENTE
+### PENDIENTE (2026-12-10)
+
+1. **#29703 (#29582) — listo para revisión, con dos hilos de CodeRabbit sin resolver** (Minor en
+   `component_link.rs:4700`, Major en `:4910`). La persona pidió parar: no se arreglaron y no se
+   pidió merge. El slot 29582 sigue abierto, con el worktree limpio en `ae8fee5f0b` y el target
+   tibio (123 GB): si la revisión pide un cambio, cerrarlo antes costaría un build en frío de horas.
+   Detalle en la sección 4 de `reports/sesion-2026-12-10.md`.
+2. **#29888 (follow-up del hint de F11): listo para revisión.** No pedir merge, no poner
+   `ready to merge` ni `approved-for-ci`; si el maintainer lo pone `ready to merge`, no pushear
+   nada (lección 40).
+3. **Reglas en HOLD** (`pack-409588ccbfc0.md` contra el snapshot `0625eb1bb3`): deriva en
+   `AGENTS.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`,
+   `scripts/pr-checks/pr-checks.js` y cinco skills de área. Sin `--mark-reviewed` (acto de una
+   persona) solo se arranca un slot con `PREPARE_ALLOW_UNREVIEWED_RULES=1`.
+4. **Cambios de otra sesión sin commitear** en este repo (`README.md`, `RULES.md`, `docs/*`,
+   `loop/prompts/*`, `prompts/agent-brief.md`, `rules-snapshot/*`, `workflow.yaml` y el sin
+   trackear `docs/tickets-mcp.md`): quedan fuera del commit de esta sesión.
+5. **La persona pidió PARAR**: no hay issue siguiente preparado y no se arranca ninguno.
+6. **`state.json` está viejo** (`updated_at` 2026-11-29): `bash bin/orch-state.sh` lista como
+   abiertos 12 PRs que ya están fusionados y el slot 29582 como "prepared". La verdad está en este
+   fichero, en `ORCH-PLAN.md` y en la API de GitHub.
+
+### PENDIENTE (histórico: 30-11 y 03-12)
 
 1. **Ciclo 6 — #18817: el PR #24315 está VERDE, en DRAFT, y la persona paró el ciclo (30-11).**
    **Update 2026-12-02: PR #24315 is CLOSED (04:56Z) and the claim on #18817 was released.

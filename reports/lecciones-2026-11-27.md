@@ -544,3 +544,107 @@ insistir**: el orden de los argumentos no es el que uno supone. Y el estado se c
 `bash bin/merge-state.sh --check` tiene que decir "IDENTICO"; si no, el artefacto y la fuente no
 cuentan lo mismo y el próximo que lea el estado se lleva una sorpresa.
 
+## 38. El claim se mueve en minutos: se verifica en vivo justo antes de preparar el slot
+
+El triage amplio de esta sesión (uno de los tres subagentes de solo lectura) dejó un único
+finalista: **#29683**. El triage profundo posterior, con 36 cuerpos de issue leídos, dio #29582. Cuando se fue a preparar el slot, el issue ya tenía dueño:
+`mrothNET` lo había reclamado a las 22:19:36Z con el PR #29691. El slot preparado se cerró como
+claim perdido (`bash bin/close-slot.sh 29683`, sin PR) y **no se tocó el PR ajeno**: verificado
+después, sin un solo comentario nuestro en #29691.
+
+Lo que ya estaba escrito (`docs/duplicate-claims-and-contributing-instead.md`) es que no se
+compite por un claim ajeno. Lo que esta sesión añade es el **momento** de la comprobación:
+`prepare-slot.sh` puede crear el slot de un issue que fue reclamado minutos antes, y la foto del
+snapshot envejece más rápido que el claim. El orden correcto es:
+
+```bash
+gh api repos/tangency-labs/solidcraft/issues/<N> --jq '.state'   # sigue abierto
+gh api 'search/issues?q=repo:tangency-labs/solidcraft+type:pr+state:open+<N>+in:title' \
+  --jq '.items[] | "\(.number) \(.title)"'                     # ¿ya hay un PR que lo reclame?
+PREPARE_ALLOW_UNREVIEWED_RULES=1 bash bin/prepare-slot.sh <N> vdirienzo   # acto seguido
+```
+
+**Lección.** Un triage puede tardar horas y el claim cambia en minutos: la verificación del claim
+va **inmediatamente antes** de preparar el slot, no al terminar el triage.
+
+## 39. La media del issue tumba un triage que dijo "no trabajable"
+
+**#26128** ("pressing F11 when using the web version in Firefox breaks the UI completely") pasó
+dos pasadas de solo lectura. La primera lo declaró **no trabajable**. Las dos capturas del propio
+issue (una con la ventana normal y otra en pantalla completa, sin cinta ni paneles y con el 3D
+nítido) descartaron una por una las hipótesis de render que sostenían ese veredicto y dejaron la
+causa real: **F11 es a la vez la tecla de pantalla completa del navegador y la tecla registrada de
+`tab.window.clean`**. El arreglo (dejar F11 al navegador en la web, `browser_owns_key` en
+`apps/solidcraft-web/src/main.rs`) se fusionó como **#29298** el 2026-12-09T22:11:11Z
+(`49ed03433d`).
+
+**Lección.** Cuando un triage dice "no trabajable" y el issue trae **capturas**, las capturas se
+miran antes de descartar el issue: describen el estado exacto que el texto no describe. Un
+subagente de solo lectura que no abre la media puede cerrar un issue que sí era arreglable.
+
+## 40. Un hallazgo de CodeRabbit que sobrevive a un merge va en un follow-up; y con `ready to merge` no se pushea nada
+
+El PR #29298 se fusionó con un hilo de CodeRabbit sin resolver (`PRRT_kwDOU_9jPs7B7h-s`): el menú
+View seguía etiquetando Clean Window con F11, una tecla que en la web ya no llega al comando. Como
+el issue #26128 quedó cerrado con el merge, el arreglo va en un **follow-up**:
+
+- rama nueva desde `origin/main` (`followup-26128-hint`), no la rama del PR fusionado;
+- título con `(follow-up to #29298)`;
+- body con `Refs #26128` y **sin** `Fixes` (el issue ya está cerrado);
+- PR **#29888**, listo para revisión, head `6fb73f3011`.
+
+La otra mitad de la lección: un worker estaba arreglando ese mismo hallazgo sobre la rama del PR
+cuando el maintainer puso `ready to merge`. Se **canceló** el worker: el merge de `main` y los
+cambios sin commitear se guardaron como parche (`state/wip/26128-f11-hint-wip.patch`) y **no se
+subió nada**. La cola de fusión se lleva lo que haya en la rama en ese momento, así que pushear
+"un arreglo más" sobre un PR que ya está en la cola es meter ruido en la fusión de otro.
+
+**Lección.** Un hallazgo de revisión que queda abierto después de un merge se arregla en un PR
+nuevo, y un PR con `ready to merge` no se toca: ni un commit, ni un merge de `main`, ni un push.
+
+## 41. Un Bash en segundo plano se corta a la hora y puede dejar el token pesado tomado
+
+En esta sesión, un comando de Bash lanzado en segundo plano se cortó a la hora (`Background bash
+timed out`) con el token de build pesado tomado: la caja entera se queda esperando a un dueño que
+ya no existe. Los workers lo resolvieron lanzando un **script desacoplado que escribe en un log**
+(`nohup`/subshell, con el `trap` de liberación dentro del script), y el orquestador liberó el
+token a mano cuando el proceso dueño murió:
+
+```bash
+bash ~/.local/share/solidcraft-orch/bin/slot-lock.sh --list
+cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid && ps -p <pid>   # ¿vive?
+bash ~/.local/share/solidcraft-orch/bin/slot-lock.sh --heavy --release
+```
+
+**Lección.** Un build largo no se deja en un Bash de segundo plano: se deja en un script
+desacoplado con log, y el token pesado se comprueba (`--list`) cada vez que un subagente termina,
+muere o se cancela.
+
+## 42. El token pesado se le puede quitar a un gate VIVO (y el release borra el del otro)
+
+El 2026-12-10, el gate del follow-up de #29888 tomó el token pesado a las **01:39:34Z** y terminó a
+las **05:32:11Z** (3 h 53 min: `xtask fast` con clippy sobre todo el workspace en un target frío,
+más `app-geometry`). Mientras tanto, el worker de **#29582** arrancó su RED a las **02:47:40Z** y
+esperó el token: dos intentos de `--wait 3600` fallaron (03:47Z), y el tercero, a las **04:47Z**,
+**apartó el token del gate que seguía vivo**:
+
+- `HEAVY_STALE_MIN` vale **180** por defecto y esta caja tiene `MAX_HEAVY_TOKENS=1`
+  (`~/.local/share/solidcraft-loop/config.env`);
+- a las 04:47Z el token del follow-up tenía **188 min** → el `--take` lo declaró viejo y lo borró;
+- y como `locks/heavy/token` es **un solo fichero compartido** que guarda "qué token tomó este
+  llamador", el `--take` del worker de #29582 **sobrescribió** el registro del follow-up;
+- a las 05:32:11Z el `trap` del follow-up corrió `--heavy --release`, leyó ese registro (ya era el
+  del otro) y **borró el token del worker de #29582** y el directorio `heavy`.
+
+Resultado medido: de 04:48Z a 05:32Z hubo **dos builds pesados a la vez** en una caja de 15 GB
+(14 GB de swap en uso), y de 05:32Z a 05:49Z el RED de #29582 corrió **sin token**. Los dos
+terminaron, pero los dos tardaron mucho más de lo que habría tardado uno solo.
+
+**Lección.** El techo de tokens no protege de una fase pesada que se pasa de `HEAVY_STALE_MIN`
+(180 min): pasado ese tiempo, el siguiente que pide token se lo quita al dueño vivo, y el release
+de ese dueño borra el del recién llegado. Mientras eso no se arregle en `bin/slot-lock.sh` (que
+esta sesión no toca), lo que se puede hacer desde el orquestador es: (1) **no lanzar un segundo
+trabajo pesado cuando el token lleva más de 150 min**, aunque el dueño parezca vivo; (2) si un
+gate va a tardar horas, **subir `HEAVY_STALE_MIN` en el entorno de esa llamada**; y (3) cuando un
+gate termina, comprobar con `--list` que el token que se soltó era el suyo.
+
