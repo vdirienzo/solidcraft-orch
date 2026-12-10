@@ -1,8 +1,9 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-12-10 (sesión del 5 al 10: **trece PRs fusionados** — #25595, #27218,
-#27219, #27783, #27570, #27870, #27994, #28069, #28784, #29063, #28276, #29286 y #29298 —, el
-y dos PRs listos para revisión: el follow-up **#29888** y **#29703** (#29582). La persona pidió
+Actualizado: 2026-12-10 (sesión del 5 al 10: **quince PRs fusionados** — #25595, #27218, #27219,
+#27783, #27570, #27870, #27994, #28069, #28784, #29063, #28276, #29286, #29298, el follow-up
+**#29888** y **#29703** (#29582) —. **Cero PRs abiertos, cero slots abiertos.** Quedan dos hilos de
+CodeRabbit sin resolver en el PR ya fusionado #29703 (sección 4 del reporte). La persona pidió
 PARAR: no hay issue siguiente preparado. Detalle en `reports/sesion-2026-12-10.md`; las lecciones
 nuevas (38 a 42) en `reports/lecciones-2026-11-27.md`.)
 
@@ -57,8 +58,8 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 | **#28276** | #28236: dos cuerpos seleccionados miden su separación exacta | **FUSIONADO** 2026-12-09T07:33:11Z (`aeb5d98515`) |
 | **#29286** | #29210: Coincident mantiene el punto de una curva de sketch 3D | **FUSIONADO** 2026-12-09T14:30:20Z (`25902fbde2`) |
 | **#29298** | #26128: F11 se deja al navegador en la web | **FUSIONADO** 2026-12-09T22:11:11Z (`49ed03433d`) |
-| **#29888** | follow-up de #29298: el menú View deja de ofrecer F11 para Clean Window | **ABIERTO y listo para revisión** (head `6fb73f3011`, `mergeable`, 0 hilos). No se le pidió merge |
-| **#29703** | #29582: Update Links sigue los canvases del diseño enlazado y deja el añadido a mano | **ABIERTO y listo para revisión** (head `ae8fee5f0b`, `mergeable`, ci/PR checks/CodeRabbit en verde, 2 hilos de CodeRabbit sin resolver). No se le pidió merge |
+| **#29888** | follow-up de #29298: el menú View deja de ofrecer F11 para Clean Window | **FUSIONADO** 2026-12-10T06:45:04Z (`350ee1dd05`). 0 hilos |
+| **#29703** | #29582: Update Links sigue los canvases del diseño enlazado y deja el añadido a mano | **FUSIONADO** 2026-12-10T11:22:37Z (`881a671188`); issue #29582 cerrado. **2 hilos de CodeRabbit sin resolver** (Minor `:4700`, Major `:4910`) |
 
 ### Los PRs anteriores (histórico)
 
@@ -85,14 +86,12 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE (2026-12-10)
 
-1. **#29703 (#29582) — listo para revisión, con dos hilos de CodeRabbit sin resolver** (Minor en
-   `component_link.rs:4700`, Major en `:4910`). La persona pidió parar: no se arreglaron y no se
-   pidió merge. El slot 29582 sigue abierto, con el worktree limpio en `ae8fee5f0b` y el target
-   tibio (123 GB): si la revisión pide un cambio, cerrarlo antes costaría un build en frío de horas.
-   Detalle en la sección 4 de `reports/sesion-2026-12-10.md`.
-2. **#29888 (follow-up del hint de F11): listo para revisión.** No pedir merge, no poner
-   `ready to merge` ni `approved-for-ci`; si el maintainer lo pone `ready to merge`, no pushear
-   nada (lección 40).
+1. **#29703 (#29582) — FUSIONADO con dos hilos de CodeRabbit sin resolver** (Minor en
+   `component_link.rs:4700`, Major en `:4910`; el maintainer fusionó con los dos abiertos). Queda
+   la decisión de si abrirlos en un follow-up: la persona pidió parar y no se hizo. Detalle en la
+   sección 4 de `reports/sesion-2026-12-10.md`.
+2. **#29888 (follow-up del hint de F11) — FUSIONADO**, sin hilos pendientes. Su worktree y su
+   target se fueron después del merge.
 3. **Reglas en HOLD** (`pack-409588ccbfc0.md` contra el snapshot `0625eb1bb3`): deriva en
    `AGENTS.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`,
    `scripts/pr-checks/pr-checks.js` y cinco skills de área. Sin `--mark-reviewed` (acto de una
@@ -102,8 +101,10 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
    trackear `docs/tickets-mcp.md`): quedan fuera del commit de esta sesión.
 5. **La persona pidió PARAR**: no hay issue siguiente preparado y no se arranca ninguno.
 6. **`state.json` está viejo** (`updated_at` 2026-11-29): `bash bin/orch-state.sh` lista como
-   abiertos 12 PRs que ya están fusionados y el slot 29582 como "prepared". La verdad está en este
-   fichero, en `ORCH-PLAN.md` y en la API de GitHub.
+   abiertos 13 PRs que ya están fusionados (#25595, #25945, #27218, #27219, #27570, #27870, #27994,
+   #29248, #28276, #29063, #29286, #29298 y #29703). Los slots sí están vacíos. Se arregla con
+   `python3 bin/state-set.py --delete open_prs <n>` y se comprueba con
+   `bash bin/merge-state.sh --check` (lección 37).
 
 ### PENDIENTE (histórico: 30-11 y 03-12)
 
