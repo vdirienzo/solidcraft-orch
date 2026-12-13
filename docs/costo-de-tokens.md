@@ -71,3 +71,15 @@ Un agente que llega al techo casi siempre ya commiteo y pusheo: el techo se alca
 la corrida, y lo que se corta es el resumen, no el trabajo. Un resumen cortado es una razon para
 ir a LEER el worktree y el head del fork, nunca para despachar un reemplazo: el reemplazo
 re-deriva un diseno ya resuelto y quema su presupuesto antes de escribir nada.
+
+## La medicion de los lectores (2026-12-13)
+
+Desde el 3-12 los agentes corren en el runtime de MiniMax Code y sus turnos viven en el
+almacen v2, que ni `read-cost.py` ni `oc-tokens` leen. `python3 bin/readers.py --root
+<sesion>` mide sobre ese almacen que leyo cada agente y cuanto costo, con la metrica del
+ranking de lectores (tokens de salida por pasos posteriores) y su variante por generacion de
+contexto. El informe de la ola del 5 al 10 de diciembre esta en
+`reports/lectores-2026-12-13.md`: `grep` paso del 0,75 % al 12,45 % del contexto real y el grupo
+de busqueda es el primero (13,28 %), y el 41,57 % del costo de lectores de la metrica de sesion
+es contexto que una compactacion ya habia sacado. Lo que se cambio por eso: la seccion
+"What you read costs" de `prompts/agent-brief.md` y la regla 10 de `RULES.md`.

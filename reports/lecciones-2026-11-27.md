@@ -648,3 +648,21 @@ trabajo pesado cuando el token lleva más de 150 min**, aunque el dueño parezca
 gate va a tardar horas, **subir `HEAVY_STALE_MIN` en el entorno de esa llamada**; y (3) cuando un
 gate termina, comprobar con `--list` que el token que se soltó era el suyo.
 
+## 43. Lo que se lee cuesta: el 64 % del contexto real de la ola fue lectura
+
+La ola del 5 al 10 de diciembre (62 sesiones, 4.594 pasos, 623.798.142 tokens de contexto real) se
+midió con `python3 bin/readers.py --root f51e9cd3`: lo que leyeron los agentes costó 398.925.203
+tokens (63,95 % del contexto real) con la métrica de sesión y 233.106.172 (37,37 %) por generación
+de contexto. El 41,57 % del costo por sesión es contexto que una compactación ya había sacado, y
+el 87,6 % de ese artefacto es la sesión del propio orquestador (894 pasos, seis compactaciones).
+`grep` pasó del 0,75 % al 12,45 % del contexto real y el grupo de búsqueda es el primero
+(13,28 %); `gh api` cuesta 26,4 M por sesión y 10,0 M por generación: lo que pesa no es el
+volumen, es cuánto tiempo vive el resultado en el contexto.
+
+**Lección.** Un resultado de herramienta se paga en cada paso posterior: se busca primero
+estrecho, se limita el resultado y el resto se derrama a un archivo, y el orquestador lee
+veredictos, no payloads (la sección "What you read costs" del brief y la regla 10 de `RULES.md`).
+Lo que el loop no puede hacer es activar el borrado de resultados en el runtime: el artefacto de
+165,8 M tokens se corta en su raíz con una sesión nueva del orquestador por ola, y eso es una
+decisión de una persona. Informe: `reports/lectores-2026-12-13.md`.
+

@@ -1,11 +1,18 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-12-10 (sesión del 5 al 10: **quince PRs fusionados** — #25595, #27218, #27219,
-#27783, #27570, #27870, #27994, #28069, #28784, #29063, #28276, #29286, #29298, el follow-up
-**#29888** y **#29703** (#29582) —. **Cero PRs abiertos, cero slots abiertos.** Quedan dos hilos de
-CodeRabbit sin resolver en el PR ya fusionado #29703 (sección 4 del reporte). La persona pidió
-PARAR: no hay issue siguiente preparado. Detalle en `reports/sesion-2026-12-10.md`; las lecciones
-nuevas (38 a 42) en `reports/lecciones-2026-11-27.md`.)
+Actualizado: 2026-12-13 (sesión del 13-12: **sin PRs, sin slots, el loop sigue parado** — la
+persona pidió PARAR el 10-12 y no se arrancó ningún issue —. Se midió lo que leyeron los agentes
+de la ola del 5 al 10 (`reports/lectores-2026-12-13.md`, con `python3 bin/readers.py`), se
+escribió en el brief y en la regla 10 de `RULES.md`, y la documentación que estaba sin commitear
+va en el commit de esta sesión. Queda abierto lo de "PENDIENTE": el gate de reglas sigue en HOLD
+por deriva de upstream y la marca de revisión quedó vieja para cuatro documentos.)
+
+La sesión anterior (5 al 10-12): **quince PRs fusionados** — #25595, #27218, #27219, #27783,
+#27570, #27870, #27994, #28069, #28784, #29063, #28276, #29286, #29298, el follow-up **#29888**
+y **#29703** (#29582) —. **Cero PRs abiertos, cero slots abiertos.** Quedan dos hilos de
+CodeRabbit sin resolver en el PR ya fusionado #29703 (sección 4 del reporte). Detalle en
+`reports/sesion-2026-12-10.md`; las lecciones nuevas (38 a 43) en
+`reports/lecciones-2026-11-27.md`.
 
 Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado vivo (qué corre
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
@@ -84,7 +91,7 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
   `cargo xtask app-geometry` (y el ledger no tiene una línea de `crates/sketch`), y ese check
   excluye el código de test.
 
-### PENDIENTE (2026-12-10)
+### PENDIENTE (2026-12-13)
 
 1. **#29703 (#29582) — FUSIONADO con dos hilos de CodeRabbit sin resolver** (Minor en
    `component_link.rs:4700`, Major en `:4910`; el maintainer fusionó con los dos abiertos). Queda
@@ -92,19 +99,58 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
    sección 4 de `reports/sesion-2026-12-10.md`.
 2. **#29888 (follow-up del hint de F11) — FUSIONADO**, sin hilos pendientes. Su worktree y su
    target se fueron después del merge.
-3. **Reglas en HOLD** (`pack-409588ccbfc0.md` contra el snapshot `0625eb1bb3`): deriva en
-   `AGENTS.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`,
-   `scripts/pr-checks/pr-checks.js` y cinco skills de área. Sin `--mark-reviewed` (acto de una
-   persona) solo se arranca un slot con `PREPARE_ALLOW_UNREVIEWED_RULES=1`.
-4. **Cambios de otra sesión sin commitear** en este repo (`README.md`, `RULES.md`, `docs/*`,
-   `loop/prompts/*`, `prompts/agent-brief.md`, `rules-snapshot/*`, `workflow.yaml` y el sin
-   trackear `docs/tickets-mcp.md`): quedan fuera del commit de esta sesión.
-5. **La persona pidió PARAR**: no hay issue siguiente preparado y no se arranca ninguno.
-6. **`state.json` está viejo** (`updated_at` 2026-11-29): `bash bin/orch-state.sh` lista como
+3. **Reglas en HOLD**: el snapshot `0625eb1bb3` (tomado el 06-12) contra el `origin/main` local
+   (`2107da07c2`): **16 archivos** de reglas cambiaron (+235/−78) — `AGENTS.md`,
+   `CONTRIBUTING.md`, `.github/pull_request_template.md`, `scripts/pr-checks/pr-checks.js`,
+   `docs/book/src/dev/testing.md`, `solidcore/docs/layers.md`, cinco skills de `.agents/skills/`
+   (contributing, file-formats, kernel-rules, layers, performance) y cinco de `skills/`
+   (checking, editing, mechanisms, modeling, reporting) —. Sin `--mark-reviewed` (acto de una
+   persona) solo se arranca un slot con `PREPARE_ALLOW_UNREVIEWED_RULES=1`. Lo que se movió se
+   lee con `bash bin/rules-snapshot.sh --diff`: `RULES.md` describe la ola de upstream del 06-12
+   y lo que cambió después hay que alinearlo antes de marcar.
+4. **La marca de revisión quedó vieja para cuatro documentos** (13-12): `RULES.md`, `README.md`,
+   `prompts/agent-brief.md` y `docs/costo-de-tokens.md` cambiaron después del último
+   `--mark-reviewed` (06-12). `bash bin/rules-verdict.sh` lo avisa; se arregla cuando una persona
+   los lee y corre `bash bin/rules-snapshot.sh --mark-reviewed`, que también reescribe
+   `SHA256SUMS` con el upstream de ese momento: por eso va después del punto 3, no antes.
+5. **Una sesión nueva del orquestador por ola** (decisión de una persona, 13-12): la sesión de la
+   ola del 5 al 10 tuvo 894 pasos y seis compactaciones, y el 83 % de lo que la métrica de
+   sesión le atribuye es contexto que una compactación ya había sacado. El loop no puede activar
+   el borrado de resultados en el runtime; esto sí lo corta de raíz
+   (`reports/lectores-2026-12-13.md`).
+6. **La persona pidió PARAR**: no hay issue siguiente preparado y no se arranca ninguno.
+7. **`state.json` está viejo** (`updated_at` 2026-11-29): `bash bin/orch-state.sh` lista como
    abiertos 13 PRs que ya están fusionados (#25595, #25945, #27218, #27219, #27570, #27870, #27994,
    #29248, #28276, #29063, #29286, #29298 y #29703). Los slots sí están vacíos. Se arregla con
    `python3 bin/state-set.py --delete open_prs <n>` y se comprueba con
    `bash bin/merge-state.sh --check` (lección 37).
+8. **La crontab de esta máquina es del repo viejo** (`ORCH_DIR=/home/user/Projects/woodwork-orch`,
+   con `bin/watch.sh` y `bin/pipeline.sh` que no existen acá): los crons de `bin/crons.txt` no
+   están instalados, así que el loop solo corre cuando una sesión lo arranca.
+
+### Lo que la sesión del 13-12 cambió de verdad
+
+- **Midió lo que leen los agentes** (`reports/lectores-2026-12-13.md`): la ola del 5 al 10
+  (62 sesiones, 4.594 pasos, 623.798.142 tokens de contexto real) leyó por 398.925.203 tokens
+  (63,95 % del contexto real) con la métrica de sesión y 233.106.172 (37,37 %) por generación de
+  contexto; el 41,57 % del costo por sesión es contexto que una compactación ya había sacado, y
+  el 87,6 % de ese artefacto es la sesión del propio orquestador. `grep` pasó del 0,75 % al
+  12,45 % del contexto real y el grupo de búsqueda es el primero (13,28 %).
+- **La herramienta**: `python3 bin/readers.py --root <sesion>` lee el almacén v2 del runtime con
+  la métrica del primer ranking (`--per-generation` da la variante que no se mueve con las
+  compactaciones) y `python3 bin/test-readers.py` fija su aritmética (23 casos). Solo lee: si el
+  formato no es el que conoce, sale con 2.
+- **Las palancas**: la sección "What you read costs" de `prompts/agent-brief.md` (seis reglas:
+  buscar estrecho, tope con spill a un archivo, `gh` con `--json`/`--jq`, `git` resumen antes del
+  parche, leer cada archivo una vez por rangos, no releer) y la regla 10 de `RULES.md` (el
+  orquestador lee veredictos, no payloads). El efecto se verifica midiendo la ola siguiente con
+  `--per-generation`.
+- **La documentación pendiente va en el commit de esta sesión**: la que otra sesión dejó sin
+  commitear (Tickets MCP: `docs/tickets-mcp.md`, los cuatro prompts del loop, `workflow.yaml` y
+  los índices; las reglas de upstream del 06-12 en `RULES.md`, `README.md` y el brief;
+  `rules-snapshot/` refrescado el 06-12) y la de esta sesión.
+- **No se tocó**: ningún slot, ningún lock, `state.json`, ni la marca de revisión (acto de una
+  persona).
 
 ### PENDIENTE (histórico: 30-11 y 03-12)
 
@@ -291,7 +337,7 @@ La plantilla general está en `prompts/agent-brief.md` (el orquestador la rellen
 | los briefs | `~/.local/share/solidcraft-orch/briefs/` (NO en `/tmp`: se pierden) |
 | el trabajo de un subagente que muere | su worktree (y `git diff > /tmp/...patch` como red) |
 | las ramas y los PRs | el fork (`vdirienzo/solidcraft`) |
-| las lecciones | `reports/lecciones-2026-11-27.md` (35 lecciones a 29-11) |
+| las lecciones | `reports/lecciones-2026-11-27.md` (43 lecciones a 13-12) |
 
 ## Lo que NO sobrevive
 

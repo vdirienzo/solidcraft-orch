@@ -100,6 +100,15 @@ take one issue, work it, open the pull request. The brief
 gate for this box, the shape of the pull request, and the report. It does NOT
 have the cleanup: that is the orchestrator's.
 
+## THE STATE OF A PR: THE DISK AND TICKETS
+
+The disk says what the loop did. The upstream's Tickets MCP says what happened to the PR
+afterwards: who it waits on and since when, the next step, its place in the merge queue,
+and what became of a request we made (`my_pokes`). Read it with `pr_status` for one PR or
+`my_prs` for all of them; when a PR waits on the maintainer, `request_merge` (or the
+`poke` whose kind matches what blocks it) is the way to ask. It is in
+[`tickets-mcp.md`](tickets-mcp.md); the runner and the crons never call it.
+
 ## WHAT SURVIVES THE END OF A SESSION
 
 | What | Where |

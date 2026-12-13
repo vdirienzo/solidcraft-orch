@@ -24,16 +24,16 @@ eso falla).
 | Archivo | Bytes |
 |---|---:|
 | `agent-issue.md` | 1.677 |
-| `claim.md` | 8.024 |
+| `claim.md` | 9.454 |
 | `evidence.md` | 15.040 |
 | `gate.md` | 20.919 |
-| `implement.md` | 7.815 |
-| `iteration.md` | 65.751 |
-| `publish.md` | 24.184 |
+| `implement.md` | 9.053 |
+| `iteration.md` | 67.770 |
+| `publish.md` | 27.745 |
 | `review.md` | 5.511 |
 | `triage.md` | 9.307 |
 
-Total de los 9 prompts vivos: **158.228 bytes**.
+Total de los 9 prompts vivos: **166.476 bytes**.
 <!-- prompts-inventory:end -->
 
 Para qué sirve cada uno:

@@ -107,6 +107,11 @@ and the cron that owns it runs it. It never calls the network either: GitHub is 
 final truth, but the runner reads the state on disk, so if `state.json` is old the
 proposals are old.
 
+The upstream's **Tickets** MCP ([`docs/tickets-mcp.md`](docs/tickets-mcp.md)) is read by
+the nodes an agent does and by the operator, never by the runner or by a cron: who a PR
+waits on, since when and what the next step is live there, and the state on disk stays
+the state of the loop.
+
 ### Pausing it
 
 `bin/loop-pause.sh` stops the loop without losing anything, in three levels:
@@ -243,10 +248,15 @@ Every line is a lesson that cost hours. The numbers are in
     comment break it. The parser also accepts `no` with a note behind it, the heading
     form `## Changes a default` with the value under it, and a backticked value.
 
-**Upstream moved its rules on 2026-11-25, 2026-11-28 and 2026-12-02** (`AGENTS.md` was
-rewritten, the skills moved to `.agents/skills/`, and the layer rule split kernel from feature
-math). These are the rule now, not the old form:
+**Upstream moved its rules on 2026-11-25, 2026-11-28, 2026-12-02 and 2026-12-06** (`AGENTS.md` was
+rewritten, the skills moved to `.agents/skills/`, the layer rule split kernel from feature math,
+and the UX-defaults rule now asks for a talk with the maintainers). These are the rule now, not the
+old form:
 
+- **UX defaults and "fixes" (2026-12-06)**: a UX default changes only after a talk with the
+  maintainers, and a "fix" of a behaviour someone dislikes checks the settings first
+  (`.agents/skills/solidcraft-repro-first/SKILL.md`). An issue that asks for a changed default is a
+  human decision, so the triage drops it.
 - **Kernel or feature (2026-12-02)**: a kernel operation, one any CAD app needs, goes in
   `solidcore/`; one feature's own math (a cam profile, a flat pattern, shaft spline teeth) goes
   in a SolidCraft feature crate that calls the kernel through `kernel-api`
@@ -272,6 +282,16 @@ math). These are the rule now, not the old form:
   are picked by changed paths. The local gate is `cargo xtask fast --base origin/main` plus
   `cargo xtask app-geometry` (new, `fast` does not run it) and the path gates the change
   touches; the complete `ci` belongs in the CI.
+- **A green gate does not run everything.** Upstream's pull requests skip a few heavy tests,
+  and since 2026-12-06 also "the tests that take over a minute on a CI runner (#25666)"
+  (`CONTRIBUTING.md`, `docs/book/src/dev/testing.md`, `.config/nextest.toml`); they run in
+  full validation. The tests of nextest's `gpu-path` group run one at a time in a batch of
+  their own unless the caller chooses tests or threads.
+- **The speed and quality gate is upstream's.** Since 2026-12-06 a change that can make
+  geometry slower or worse (the kernel, `solidcore/`, evaluation, feature commands) also runs
+  `cargo xtask perf`, and CI fails a case made more than 2x and 0.25 s slower or with a worse
+  output (`tests/kernel-cases/README.md`). Only a maintainer adds the `slowdown-accepted` label,
+  and we never add it and never ask for it. The kernel rig does not run on this box.
 - **Merging `main` in is the cheap way to be up to date** (the CI carries a passing run when
   the merge leaves the change as it was); a rebase re-runs the whole suite. Rebasing is fine
   too, with `--force-with-lease` and only on your own branch.
@@ -525,7 +545,7 @@ bash bin/test-all.sh --fast      # only the ones that run anywhere
 bash bin/test-all.sh gate        # only the suites whose name matches
 ```
 
-41 suites live in `bin/test-*.sh` and `bin/test-*.py`. A suite that cannot run is
+42 suites live in `bin/test-*.sh` and `bin/test-*.py`. A suite that cannot run is
 reported as a **failure**, never as a skip: a suite that cannot run is not a green.
 The two that live in the loop (`test-gate-quick.sh` and `test-rules.py`) need the
 machine, and five are heavy (`test-slot-parallelism.sh`, `test-deploy-drift.sh`,
@@ -588,8 +608,10 @@ a subagent does it against `RULES.md` and `prompts/`.
 | the lessons of this machine, with the numbers | [`reports/lecciones-2026-11-22.md`](reports/lecciones-2026-11-22.md) |
 | what this session did and produced | [`reports/sesion-2026-11-23.md`](reports/sesion-2026-11-23.md) |
 | the analysis of the loop, with the costs | [`reports/analisis-orquestador-2026-11-21.md`](reports/analisis-orquestador-2026-11-21.md) |
+| what the agents read in the wave of 2026-12-05..10, and what it cost | [`reports/lectores-2026-12-13.md`](reports/lectores-2026-12-13.md), measured with `python3 bin/readers.py` |
 | the state at the start of a session | [`HANDOFF.md`](HANDOFF.md) |
 | the rules of the orchestrator | [`RULES.md`](RULES.md) |
 | the declared process of an issue | [`workflow.yaml`](workflow.yaml) |
 | the documents of the loop | [`docs/`](docs/) — the index is [`docs/README.md`](docs/README.md); start with [`docs/starting-a-session.md`](docs/starting-a-session.md) and [`docs/known-traps.md`](docs/known-traps.md) |
+| the Tickets MCP (who a PR waits on, pokes, the merge queue) | [`docs/tickets-mcp.md`](docs/tickets-mcp.md) |
 | the rules of upstream (the truth) | `AGENTS.md`, `CONTRIBUTING.md` and `.agents/skills/` in the SolidCraft repository (`skills/` there are the MCP's, not the agents') |

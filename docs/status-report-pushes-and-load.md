@@ -49,6 +49,11 @@ is open" when the opposite is true.
     gh pr view <n> --repo tangency-labs/solidcraft \
       --json number,state,isDraft,mergeable,headRefOid,reviewDecision,updatedAt
 
+**Tickets answers the same question from the other side.** `pr_status` (MCP server
+`tickets`) says who the PR waits on and since when, the next step in plain words, the
+place in the merge queue and the link to our last comment; `my_prs` does it for all our
+open PRs at once. See [`tickets-mcp.md`](tickets-mcp.md).
+
 ## 4. Load reconstruction from what the kernel already exposes
 
 Do not go looking for a sampler to install: the kernel already exposes everything a load

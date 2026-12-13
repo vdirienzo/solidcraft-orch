@@ -52,6 +52,16 @@ So:
 
 The declaration is the deliverable. The framework is not.
 
+## Where the network enters: agent nodes and the operator
+
+The graph is durable because its nodes read the disk. The upstream's Tickets MCP is a
+second source for the state of a PR, and it enters only through the nodes an agent does
+(`agente: true`, `script: null`) and through the human operator: no script of `bin/` or
+`loop/bin/` calls it, and the runner does not either. That keeps the property this
+document defends — a turn that ends, a crash or a reboot loses nothing — while the
+agents and the operator can still ask who a PR waits on. See
+[`tickets-mcp.md`](tickets-mcp.md).
+
 ## What a migration would have cost
 
 - The state would move into one long-running process's memory, which is the opposite of what a

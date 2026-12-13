@@ -39,7 +39,32 @@ Until 2026-12-02 the wave ran that refresh by itself when only `AGENTS.md` or th
 `bash bin/rules-verdict.sh` stays as the long diagnosis (it also checks that the upstream paths our
 documents and briefs cite still exist).
 
-## What upstream changed (2026-11-25, 2026-11-28 and 2026-12-02) and what the orchestrator does now
+## What upstream changed (2026-11-25, 2026-11-28, 2026-12-02 and 2026-12-06) and what the orchestrator does now
+
+- **The heavy tests a pull request skips (2026-12-06)**: `CONTRIBUTING.md` and
+  `docs/book/src/dev/testing.md` now also list "the tests that take over a minute on a CI
+  runner (#25666)" among the heavy tests a pull request skips; they run in full validation
+  (merge queue, nightly, manual runs). A green `cargo xtask fast` and a green PR CI therefore
+  do not prove those tests: the list is in `.config/nextest.toml`. The same change says that
+  the tests of nextest's `gpu-path` group (the GPU path tracer's) run one at a time in a batch
+  of their own, unless the caller chooses tests or threads (arguments after `--`, or
+  `RUST_TEST_THREADS`).
+- **The speed and quality gate (2026-12-06)**: `CONTRIBUTING.md` ("Sending a change") says
+  that a change which can make geometry slower or worse (the kernel, `solidcore/`, evaluation,
+  feature commands) also runs `cargo xtask perf`: the kernel rig's cases on your build and on
+  `main`'s, side by side. CI runs the same comparison and fails a case made more than 2x and
+  0.25 s slower, or with a worse output (`tests/kernel-cases/README.md`); a slowdown worth its
+  price is a maintainer's decision, carried by the `slowdown-accepted` label.
+  `scripts/pr-checks/pr-checks.js` gained the matching check: a PR that adds a line to
+  `tests/kernel-cases/SLOWDOWNS_ACCEPTED` needs that label, which only a maintainer adds, and the
+  label comes off again once the PR adds no such line. The kernel rig does not run on this box, so
+  the local gate does not cover it: an agent that touches evaluation or a feature command measures
+  the way `docs/perf.md` says and puts the numbers in the PR. **`slowdown-accepted` is a
+  maintainer's label like `approved-for-ci`: we never add it and never ask for it.**
+- **A new layer inside `solidcore/` (2026-12-06)**: `solidcore/docs/layers.md` adds
+  `solidcore-failure`, the plain data of a failure (`ErrorKind` with the registry of its codes,
+  `Response`), which `solidcore-kernel` may depend on. It is inside `solidcore/`, so the veto
+  of rule 5 covers it like the rest of the kernel.
 
 - **Kernel or feature (2026-12-02)**: a hard rule of `AGENTS.md` changed. A kernel operation (one
   any CAD app needs: booleans, blends, intersections, fits, meshes, STEP) goes in `solidcore/`; the
@@ -99,6 +124,17 @@ documents and briefs cite still exist).
   only for the old tables. The same change added the plugins skill to the router of `AGENTS.md`
   (`skills/solidcraft-plugins/SKILL.md`, the app's MCP one): an agent that writes or packages a
   plugin reads it.
+- **UX defaults and "fixes" (2026-12-06)**: `AGENTS.md` changed the hard rule. A UX default now
+  changes **only after a talk with the maintainers** (still with a format legacy value, the choice
+  in tool options and the `Changes a default:` line), and a "fix" of a behaviour someone dislikes
+  checks the settings first: `.agents/skills/solidcraft-repro-first/SKILL.md`, whose router row is
+  now "behaviour, OS, graphics, updater". The skill adds: push back first and ask why and which
+  settings are on; when a setting or tool option already controls it, or the behaviour is intended,
+  the answer is that setting, not a code change; and defaults (camera, orbit and navigation feel
+  above all) never change in a PR on their own, the maintainers are talked to on Discord first.
+  What the orchestrator does: an issue that asks for a changed default is a decision for a human,
+  so the triage drops it like any design decision, and the brief tells the agent to stop with
+  verdict `blocked` when the fix turns out to need one.
 
 ## Only for this orchestrator
 
@@ -116,9 +152,18 @@ documents and briefs cite still exist).
    at `bash bin/slot-lock.sh --list`, check that the token's owner is dead
    (`cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid` and `ps -p <pid>`) and release it
    with `bash bin/slot-lock.sh --heavy --release`.
-7. Never merge, never queue, never add `ready to merge` or `approved-for-ci` to our PR (the
-   maintainer adds them), and never ask another agent to do it.
+7. Never merge, never queue, never add `ready to merge`, `approved-for-ci` or
+   `slowdown-accepted` to our PR (the maintainer adds them), and never ask another agent to do it.
 8. A merged PR of ours that is missing something is followed by a follow-up PR from the branch,
    with its own title; the closed issue is referenced with `Refs`.
 9. The canonical briefs live in `~/.local/share/solidcraft-orch/briefs/` (not in `/tmp`) and
    `bash bin/test-briefs.sh` validates them: it checks that the paths they cite exist upstream.
+10. The orchestrator's own turns read answers, not payloads (2026-12-13). Ask a script
+    for the verdict (`bin/next-issue.py`, `bash bin/orch-state.sh`, `bin/slot-prs.py`) and
+    read a subagent's JSON; never a raw API page, a worktree log or a whole diff into the
+    session. What has to survive a compaction lives in
+    `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md`, not in the context. Measured on the
+    2026-12-05..10 wave: the orchestrator's session was 894 steps long and compacted six
+    times, and 83% of the reading cost attributed to it was context a compaction had already
+    dropped. `python3 bin/readers.py --root <session>` measures the next wave the same way
+    (`reports/lectores-2026-12-13.md`).

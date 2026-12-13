@@ -26,6 +26,7 @@ not here: they live in upstream (see `RULES.md`).
 | [`loop-vs-graph.md`](loop-vs-graph.md) | the loop and the graph of the process |
 | [`la-otra-mitad.md`](la-otra-mitad.md) | the other half of the orchestrator (`loop/`) |
 | [`a-pr-can-be-a-no-op.md`](a-pr-can-be-a-no-op.md) | when a pull request changes nothing |
+| [`tickets-mcp.md`](tickets-mcp.md) | the Tickets MCP: how it is connected, what this account may do, and which tool each step uses |
 
 ## Historical data (2026-11-21 and before)
 

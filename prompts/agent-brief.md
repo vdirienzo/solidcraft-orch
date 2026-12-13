@@ -46,6 +46,16 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
    not run) and the path gates the change touches**: upstream's own prepush check is
    `cargo xtask ci`, which always runs the whole suite (78 test binaries, 56-90 min here) and
    belongs in the CI. This is the one place where this machine departs from upstream's text.
+   Upstream also runs `cargo xtask perf` for a change that can make geometry slower or
+   worse (the kernel, `solidcore/`, evaluation, feature commands), and CI fails a case made
+   more than 2x and 0.25 s slower or with a worse output. The kernel rig does not run on this
+   box: if your change touches evaluation or a feature command, measure as `docs/perf.md` says
+   and put the numbers in the PR. `slowdown-accepted` is a maintainer's label: never add it and
+   never ask for it.
+   A green gate does not run everything: upstream's pull requests skip a few heavy tests, and
+   since 2026-12-06 also "the tests that take over a minute on a CI runner (#25666)", which
+   run in full validation (`.config/nextest.toml`). The tests of nextest's `gpu-path` group
+   run one at a time in a batch of their own unless you choose tests or threads.
    To be up to date with `main`, merging `main` in is the cheap way (the CI carries a
    passing run when the merge leaves the change as it was); rebasing is fine too, with
    `--force-with-lease` and only on your own branch.
@@ -69,6 +79,37 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
    pages before you finish.
 8. **English, always:** code, comments, commit messages, branch names, test names, error
    messages and PR text. A comment in another language is a defect a reviewer rejects.
+9. **UX defaults and "fixes" (upstream's rule since 2026-12-06):** a change of a UX default
+   (camera, orbit and navigation feel above all) never goes into a PR on its own: it needs a
+   talk with the maintainers first, so when the issue asks for one, stop with verdict `blocked`.
+   When an issue asks to "fix" a behaviour someone dislikes, push back first: ask why and which
+   settings are on; when a setting or tool option already controls it, or the behaviour is
+   intended, the answer is that setting and not a code change
+   (`.agents/skills/solidcraft-repro-first/SKILL.md`).
+
+## What you read costs (2026-12-13)
+
+A tool result stays in your context for the rest of the turn and is paid again
+on every later step, so a 40 KB search answer costs far more than the two lines
+you needed from it. Measured on the 2026-12-05..10 wave: search results were 27%
+of everything the agents read, the loop's own script output 2%.
+
+1. **Search narrow, then widen.** Start with `output_mode: "files_with_matches"`
+   (or `"count"`) and a `path`; only then `content`, always with a `path` and a
+   `limit`. Never search the whole repository for content.
+2. **Cap a result, spill the rest.** A result above ~2k tokens (about 8 KB) is
+   not read: write it to `{{TARGET_DIR}}/spill/<what>.txt` and read back the
+   slice you need (`offset`/`limit`), or grep that file. Say where it is; the
+   orchestrator removes the directory with the slot.
+3. **`gh` answers fields, not pages.** Always `--json <fields>` with `--jq`, and
+   `-L`; `gh api` never without `--jq`. Never parse `gh`'s human output.
+4. **`git` shows a summary first.** `git diff --stat` and `git show --stat`
+   before a patch; `git show <sha>:<path>` for one file; `git log --oneline -n`.
+5. **Read each file once, in ranges.** Never the same file twice; batch the
+   reads you already know you need into one call, because a call costs about 3k
+   tokens of history by itself.
+6. **Do not re-read what you have.** Keep a note (`file:line`) instead of the
+   text.
 
 ## The tests
 - The regression test goes into the area's **existing** test file, never a new file named
@@ -87,7 +128,8 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
   with a few words and its full link.
 - **The `Changes a default:` line**: a fix of jank or of unintended behaviour is `no`, and it
   adds **no** setting to keep the old behaviour nobody would choose; `yes` is only a
-  deliberate change to established behaviour people rely on. The parser also accepts `no` with
+  deliberate change to established behaviour people rely on, and it needs the talk with the
+  maintainers first (2026-12-06). The parser also accepts `no` with
   a note behind it, the heading form `## Changes a default` with the value under it, and
   `yes - <what>, approved by the owner` (that one needs the owner-approved label).
 - **`Test change: <why the old expectation was wrong>`** whenever the diff changes or deletes a
