@@ -258,20 +258,32 @@ Every line is a lesson that cost hours. The numbers are in
     comment break it. The parser also accepts `no` with a note behind it, the heading
     form `## Changes a default` with the value under it, and a backticked value.
 
-**Upstream moved its rules on 2026-11-25, 2026-11-28, 2026-12-02 and 2026-12-06** (`AGENTS.md` was
-rewritten, the skills moved to `.agents/skills/`, the layer rule split kernel from feature math,
-and the UX-defaults rule now asks for a talk with the maintainers). These are the rule now, not the
-old form:
+**Upstream moved its rules on 2026-11-25, 2026-11-28, 2026-12-02, 2026-12-06 and 2026-12-13**
+(`AGENTS.md` was rewritten, the skills moved to `.agents/skills/`, the layer rule moved all
+geometry maths into `solidcore/`, the UX-defaults rule now asks for a talk with the maintainers,
+and the strict-review rule lists what a maintainer will not accept). These are the rule now, not
+the old form:
 
 - **UX defaults and "fixes" (2026-12-06)**: a UX default changes only after a talk with the
   maintainers, and a "fix" of a behaviour someone dislikes checks the settings first
   (`.agents/skills/solidcraft-repro-first/SKILL.md`). An issue that asks for a changed default is a
   human decision, so the triage drops it.
-- **Kernel or feature (2026-12-02)**: a kernel operation, one any CAD app needs, goes in
-  `solidcore/`; one feature's own math (a cam profile, a flat pattern, shaft spline teeth) goes
-  in a SolidCraft feature crate that calls the kernel through `kernel-api`
-  (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Feature math is work this box can do;
-  a change inside `solidcore/` or `crates/kernel` is still vetoed here.
+- **All geometry maths is solidcore's (2026-12-13)**: all geometry maths goes in `solidcore/`,
+  from every crate, and a feature crate keeps only choices (`AGENTS.md`,
+  `.agents/skills/solidcraft-layers/SKILL.md`, step 0). A fix that needs feature math is a change
+  inside `solidcore/`, so it is vetoed here like a change in `crates/kernel`, its adapter
+  (`crates/kernel-solidcore`, `crates/smlib`) or `solidcore/` itself.
+- **What a maintainer will not accept (2026-12-13)**: a title-bar item, a new mode, UI built
+  outside `crates/ui-kit`, a check gamed by editing a test, a ledger, a label, an expectation or
+  the description, and a change of scope the first lines do not mention get a pull request
+  closed; they need a talk with the owner first (`AGENTS.md`,
+  `.agents/skills/solidcraft-contributing/SKILL.md`). Nobody here can talk to the owner, so an
+  issue that asks for one of them is a human decision and the triage drops it.
+- **A new button is not a changed default (2026-12-13)**: `Changes a default: no` also covers a
+  new button, command or tool, unless it replaces, moves or rearranges UI people already use
+  (`CONTRIBUTING.md`, `.github/pull_request_template.md`). The form
+  `Changes a default: yes — <what>, approved by the owner` needs the `owner-approved` label,
+  which only the owner adds.
 
 - **The claim DRAFT carries the issue number** in its title (the claim bot reads it there);
   the **ready pull request does not**: `Area: what the user now gets`, present tense, no
@@ -288,20 +300,26 @@ old form:
   (home paths, user names, tokens).
 - **The gate here is narrow on purpose.** Upstream says "Before pushing: `cargo xtask ci`",
   but that `ci` always runs the whole-workspace clippy, the whole test suite (78 binaries,
-  56-90 min on this box), the wasm build of every crate and the doc tests; only four checks
+  56-90 min on this box), the wasm build of every crate and the doc tests; only five checks
   are picked by changed paths. The local gate is `cargo xtask fast --base origin/main` plus
-  `cargo xtask app-geometry` (new, `fast` does not run it) and the path gates the change
-  touches; the complete `ci` belongs in the CI.
+  `cargo xtask app-geometry`, `cargo xtask maths-copies` and
+  `cargo xtask ui-text-ids --base origin/main` (the three checks `ci` always runs and `fast` does
+  not run) and the path gates the change touches; the complete `ci` belongs in the CI.
 - **A green gate does not run everything.** Upstream's pull requests skip a few heavy tests,
   and since 2026-12-06 also "the tests that take over a minute on a CI runner (#25666)"
   (`CONTRIBUTING.md`, `docs/book/src/dev/testing.md`, `.config/nextest.toml`); they run in
-  full validation. The tests of nextest's `gpu-path` group run one at a time in a batch of
-  their own unless the caller chooses tests or threads.
-- **The speed and quality gate is upstream's.** Since 2026-12-06 a change that can make
-  geometry slower or worse (the kernel, `solidcore/`, evaluation, feature commands) also runs
-  `cargo xtask perf`, and CI fails a case made more than 2x and 0.25 s slower or with a worse
-  output (`tests/kernel-cases/README.md`). Only a maintainer adds the `slowdown-accepted` label,
-  and we never add it and never ask for it. The kernel rig does not run on this box.
+  full validation. Since 2026-12-13 a second list (the geometry tests that took over about 45 s
+  on a CI runner, the certified-geometry tests and the whole naming corpus) runs only nightly
+  and in the Run workflow: the merge queue and pushes to `main` skip it as well (`ci-merge` in
+  `.config/nextest.toml`). The tests of nextest's `gpu-path` group run one at a time in a batch
+  of their own unless the caller chooses tests or threads.
+- **The speed and quality gate is upstream's.** A change that can make geometry slower or
+  worse (the kernel, `solidcore/`, evaluation, feature commands) runs `cargo xtask perf --area
+  <area>` (or `--ladder`) before a kernel speed change is pushed, and since 2026-12-13 CI does
+  not time pull requests: it compares `main` nightly and opens an issue for a case made more
+  than 2x and 0.25 s slower or with a worse output (`tests/kernel-cases/README.md`). Only a
+  maintainer adds the `slowdown-accepted` label, and we never add it and never ask for it. The
+  kernel rig does not run on this box.
 - **Merging `main` in is the cheap way to be up to date** (the CI carries a passing run when
   the merge leaves the change as it was); a rebase re-runs the whole suite. Rebasing is fine
   too, with `--force-with-lease` and only on your own branch.
@@ -568,7 +586,9 @@ cargo xtask fast --base origin/main   # the narrow local gate of this box: fmt, 
                                       # clippy, check, nextest on the packages the change
                                       # touches (upstream's prepush check is `cargo xtask ci`,
                                       # which is the whole suite and does not fit here)
-cargo xtask app-geometry              # the new check `fast` does not run
+cargo xtask app-geometry              # the checks `ci` always runs and `fast` does not
+cargo xtask maths-copies               # (2026-12-13: `ci` runs all three, the local gate too)
+cargo xtask ui-text-ids --base origin/main
 bash bin/rules-gate.sh                # the pre-issue check: PASS / HOLD / UNKNOWN, and the pack
 bash bin/rules-snapshot.sh --diff     # what moved upstream since the review
 bash bin/rules-snapshot.sh --mark-reviewed  # AFTER aligning RULES.md and prompts/: lifts a HOLD

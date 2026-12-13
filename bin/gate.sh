@@ -54,9 +54,9 @@
 # pushing: `cargo xtask ci`", and `ci` is the COMPLETE gate: the whole-
 # workspace clippy (`-D warnings`), the whole test suite of the workspace (78
 # test binaries, 56-90 minutes measured on this box), the wasm build of every
-# crate and the doc tests, plus the four checks that are picked by the changed
+# crate and the doc tests, plus the five checks that are picked by the changed
 # paths (`i18n --check`, `kernel-cases --coverage`, `plugin-examples`,
-# `scripts/test-format-pending.sh`). `--all` runs everything.
+# `scripts/test-format-pending.sh`, `scripts/test-result-versions-pending.sh`). `--all` runs everything.
 #
 # THAT COMPLETE GATE DOES NOT FIT IN THIS BOX, so the local gate is `fast` PLUS
 # the checks that `fast` does not run and that the change touches:
@@ -414,6 +414,29 @@ if [ "$LOCAL_GATE" = "fast" ]; then
       echo "gate.sh: cargo xtask app-geometry FALLO (el CI de upstream lo corre):" >&2
       tail -n 5 "$APPGEOM_LOG" 2>/dev/null | sed 's/^/gate.sh:   /' >&2
       FAILED_STEPS="${FAILED_STEPS:+$FAILED_STEPS,}app-geometry"
+      GATE_RC=1
+    fi
+  fi
+  # maths-copies and ui-text-ids (2026-12-13): upstream's `ci` ALWAYS runs them
+  # next to app-geometry (xtask/src/ci.rs) and `fast` runs neither, so the local
+  # gate runs them too. Both are scans of the sources, like app-geometry.
+  if [ "$GATE_RC" -eq 0 ]; then
+    MATHS_LOG="$GDIR/maths-copies.log"
+    echo "gate.sh: corro cargo xtask maths-copies (log: $MATHS_LOG)" >&2
+    if ! nice -n 19 cargo xtask maths-copies > "$MATHS_LOG" 2>&1; then
+      echo "gate.sh: cargo xtask maths-copies FALLO (el CI de upstream lo corre):" >&2
+      tail -n 5 "$MATHS_LOG" 2>/dev/null | sed 's/^/gate.sh:   /' >&2
+      FAILED_STEPS="${FAILED_STEPS:+$FAILED_STEPS,}maths-copies"
+      GATE_RC=1
+    fi
+  fi
+  if [ "$GATE_RC" -eq 0 ]; then
+    UITEXT_LOG="$GDIR/ui-text-ids.log"
+    echo "gate.sh: corro cargo xtask ui-text-ids --base $BASE (log: $UITEXT_LOG)" >&2
+    if ! nice -n 19 cargo xtask ui-text-ids --base "$BASE" > "$UITEXT_LOG" 2>&1; then
+      echo "gate.sh: cargo xtask ui-text-ids FALLO (el CI de upstream lo corre):" >&2
+      tail -n 5 "$UITEXT_LOG" 2>/dev/null | sed 's/^/gate.sh:   /' >&2
+      FAILED_STEPS="${FAILED_STEPS:+$FAILED_STEPS,}ui-text-ids"
       GATE_RC=1
     fi
   fi

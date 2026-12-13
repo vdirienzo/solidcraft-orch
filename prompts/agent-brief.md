@@ -42,31 +42,37 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
    `bash ~/.local/share/solidcraft-orch/bin/slot-lock.sh --heavy --take --wait 3600`, then
    `--heavy --release`. Never build the whole workspace by hand; `cargo xtask fast` decides
    what to build, and it now tests only the packages the change touches. **The local gate is
-   `cargo xtask fast --base origin/main` plus `cargo xtask app-geometry` (which `fast` does
-   not run) and the path gates the change touches**: upstream's own prepush check is
+   `cargo xtask fast --base origin/main` plus `cargo xtask app-geometry`, `cargo xtask
+   maths-copies` and `cargo xtask ui-text-ids --base origin/main` (the three checks upstream's
+   `ci` always runs and `fast` does not run) and the path gates the change touches**: upstream's own prepush check is
    `cargo xtask ci`, which always runs the whole suite (78 test binaries, 56-90 min here) and
    belongs in the CI. This is the one place where this machine departs from upstream's text.
-   Upstream also runs `cargo xtask perf` for a change that can make geometry slower or
-   worse (the kernel, `solidcore/`, evaluation, feature commands), and CI fails a case made
-   more than 2x and 0.25 s slower or with a worse output. The kernel rig does not run on this
-   box: if your change touches evaluation or a feature command, measure as `docs/perf.md` says
-   and put the numbers in the PR. `slowdown-accepted` is a maintainer's label: never add it and
-   never ask for it.
+   Upstream also runs `cargo xtask perf --area <area>` (or `--ladder`) before a kernel speed
+   change is pushed, for a change that can make geometry slower or worse (the kernel,
+   `solidcore/`, evaluation, feature commands); CI does not time pull requests, it compares
+   `main` nightly and opens an issue for a case made more than 2x and 0.25 s slower or with a
+   worse output. The kernel rig does not run on this box: if your change touches evaluation or a
+   feature command, measure as `docs/perf.md` says and put the numbers in the PR.
+   `slowdown-accepted` is a maintainer's label: never add it and never ask for it.
    A green gate does not run everything: upstream's pull requests skip a few heavy tests, and
    since 2026-12-06 also "the tests that take over a minute on a CI runner (#25666)", which
-   run in full validation (`.config/nextest.toml`). The tests of nextest's `gpu-path` group
-   run one at a time in a batch of their own unless you choose tests or threads.
+   run in full validation (`.config/nextest.toml`). Since 2026-12-13 a second list (the geometry
+   tests that took over about 45 s on a CI runner, the certified-geometry tests and the whole
+   naming corpus) runs only nightly and in the Run workflow: the merge queue and pushes to
+   `main` skip it as well (`ci-merge` in `.config/nextest.toml`). The tests of nextest's
+   `gpu-path` group run one at a time in a batch of their own unless you choose tests or threads.
    To be up to date with `main`, merging `main` in is the cheap way (the CI carries a
    passing run when the merge leaves the change as it was); rebasing is fine too, with
    `--force-with-lease` and only on your own branch.
-4. **Kernel or feature (upstream's rule since 2026-12-02):** a kernel operation (one any CAD
-   app needs: booleans, blends, intersections, fits, meshing, STEP) lives in `solidcore/`;
-   one feature's own math (a cam profile, a flat pattern, shaft spline teeth) lives in a
-   `crates/feature-*` crate: plain values from `cad-values`, maths from `crates/math` (no
-   module of its own), the kernel only through `kernel-api`, and no `solidcore*` dependency
-   (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Feature math is work you may do here.
-   If the fix needs a change inside `solidcore/` or `crates/kernel`, measure the cause, write
-   it down and stop with verdict `blocked`: this box does not build and test the kernel.
+4. **All geometry maths is solidcore's (upstream's rule since 2026-12-13):** all geometry maths
+   goes in `solidcore/`, from every crate; a `crates/feature-*` crate keeps only choices
+   (parameters, tables, which edges, call order) and its geometry is solidcore's
+   (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Maths on plain numbers and
+   `cad-values` types lives in the open maths crates `solidcore-numerics`/`-geom`/`-nurbs`
+   (today `cad-geom`/`cad-nurbs`), callable from any crate. If the fix needs geometry maths or a
+   change inside `solidcore/`, `crates/kernel` or its adapter (`crates/kernel-solidcore`,
+   `crates/smlib`), measure the cause, write it down and stop with verdict `blocked`: this box
+   does not build and test the kernel.
 5. **Push after every commit that builds** (the RED test first, then the fix). A turn that
    dies keeps only what is in the fork. While the PR is a draft, push at least once a day:
    a draft with no pushes for 72 hours may be taken over by someone else
@@ -129,9 +135,11 @@ of everything the agents read, the loop's own script output 2%.
 - **The `Changes a default:` line**: a fix of jank or of unintended behaviour is `no`, and it
   adds **no** setting to keep the old behaviour nobody would choose; `yes` is only a
   deliberate change to established behaviour people rely on, and it needs the talk with the
-  maintainers first (2026-12-06). The parser also accepts `no` with
-  a note behind it, the heading form `## Changes a default` with the value under it, and
-  `yes - <what>, approved by the owner` (that one needs the owner-approved label).
+  maintainers first (2026-12-06). A new button, command or tool is `no` as well, unless it
+  replaces, moves or rearranges UI people already use (2026-12-13). The parser also accepts
+  `no` with a note behind it, the heading form `## Changes a default` with the value under it,
+  and `yes - <what>, approved by the owner` (that one needs the owner-approved label, which
+  only the owner adds: never add it and never ask for it).
 - **`Test change: <why the old expectation was wrong>`** whenever the diff changes or deletes a
   line of an existing test or golden expectation, with the derivation (a closed-form answer, a
   rounding analysis, a certified bound; "matches the new output" is not a reason). The skills
