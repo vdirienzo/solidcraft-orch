@@ -33,8 +33,8 @@ not here: they live in upstream (see `RULES.md`).
 - `reports/agentes-metricas.csv` is **historical**: it is 132 delegations to hermes subagents,
   versioned on 2026-11-04 (the `estado` column says `interrupted`, `max_iterations`,
   `completed`). It is useful to compare, and it does not describe the loop of today: the
-  agent is opencode with a time ceiling (`AGENT_TIMEOUT_MIN`), and what each turn did and
-  cost is in `logs/<N>-wave.log` and `logs/<N>-wave.jsonl`. The CSV is not edited.
+  scripted path's agent is opencode with a time ceiling (`AGENT_TIMEOUT_MIN`), and what each
+  turn did and cost is in `logs/<N>-wave.log` and `logs/<N>-wave.jsonl`. The CSV is not edited.
 
 - The lessons of the last two days, with the measurements, are in
   [`../reports/lecciones-2026-11-22.md`](../reports/lecciones-2026-11-22.md); what the

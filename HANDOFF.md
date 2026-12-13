@@ -144,7 +144,9 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
   buscar estrecho, tope con spill a un archivo, `gh` con `--json`/`--jq`, `git` resumen antes del
   parche, leer cada archivo una vez por rangos, no releer) y la regla 10 de `RULES.md` (el
   orquestador lee veredictos, no payloads). El efecto se verifica midiendo la ola siguiente con
-  `--per-generation`.
+  `--per-generation`. La ola del 5 al 10 corrió dentro de la sesión del orquestador, que no
+  renderiza briefs (el último es del 03-12): una ola así tiene que llevar la sección al prompt
+  de cada subagente.
 - **La documentación pendiente va en el commit de esta sesión**: la que otra sesión dejó sin
   commitear (Tickets MCP: `docs/tickets-mcp.md`, los cuatro prompts del loop, `workflow.yaml` y
   los índices; las reglas de upstream del 06-12 en `RULES.md`, `README.md` y el brief;

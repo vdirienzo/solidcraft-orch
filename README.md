@@ -26,6 +26,16 @@ did and what it produced is in
 | the cleanup | the **orchestrator's** job, never the agent's | `bin/close-slot.sh` |
 | the memory | files on disk, never the chat | `state/` (by concept), `state.json` (the artifact), `history.jsonl` |
 
+**The last wave did not run through this table (2026-12-13).** The agents of 2026-12-05..10
+were MiniMax Code subagents dispatched by the orchestrator's own session (24 `worker` and 37
+`explore` sessions, measured in
+[`reports/lectores-2026-12-13.md`](reports/lectores-2026-12-13.md)), not `opencode run`
+sessions: the last brief on disk dates from 2026-12-03 and `logs/` holds no wave log. The
+crons of `bin/crons.txt` are not installed on this machine (`bash bin/preflight.sh` says so;
+the installed crontab belongs to another repository), and the loop is stopped since
+2026-12-10. The table and section 2 describe the scripted path, which that wave did not
+exercise.
+
 **hermes is gone.** It was the runner of the agents and the owner of the crons; it is
 not installed on this machine any more, and nothing in this repo needs it. Two lessons
 came out of that: a scheduler that is not installed is not a scheduler (there were
