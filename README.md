@@ -258,11 +258,61 @@ Every line is a lesson that cost hours. The numbers are in
     comment break it. The parser also accepts `no` with a note behind it, the heading
     form `## Changes a default` with the value under it, and a backticked value.
 
-**Upstream moved its rules on 2026-11-25, 2026-11-28, 2026-12-02, 2026-12-06 and 2026-12-13**
-(`AGENTS.md` was rewritten, the skills moved to `.agents/skills/`, the layer rule moved all
-geometry maths into `solidcore/`, the UX-defaults rule now asks for a talk with the maintainers,
-and the strict-review rule lists what a maintainer will not accept). These are the rule now, not
-the old form:
+**Upstream moved its rules on 2026-11-25, 2026-11-28, 2026-12-02, 2026-12-06, 2026-12-13, 2026-12-14,
+2026-12-15 and 2026-12-22** (`AGENTS.md` was rewritten, the skills moved to `.agents/skills/`, the
+layer rule moved all geometry maths into `solidcore/`, the UX-defaults rule now asks for a talk
+with the maintainers, the strict-review rule lists what a maintainer will not accept, and the
+claim bot reads two more closing references). These are the rule now, not the old form:
+
+- **The minimum Rust is 1.98, and the app's MCP skills moved again (2026-12-22)**:
+  `CONTRIBUTING.md` ("Get it running") now asks for "Rust 1.98 or newer (`rust-version` in
+  Cargo.toml, required by the TypeScript parser in `craft-script`)"; it said 1.95, required by
+  egui/eframe 0.36. The pinned toolchain (`rust-toolchain.toml`) is still 1.99.1 and this box
+  runs it, so nothing here changes. The five `skills/*/SKILL.md` of the app's MCP server moved
+  too (`-checking`, `-mechanisms`, `-modeling`, `-plugins`, `-sheetmetal`) and three reference
+  files are new (`skills/solidcraft-modeling/code-mode.md`,
+  `skills/solidcraft-plugins/reference/usage-counters.md`,
+  `skills/solidcraft-plugins/references/quickstarts.md`): these are the MCP's skills, not the
+  agents', and the gate never holds on them.
+- **A dependency policy (2026-12-22)**: the new `docs/dependencies.md`
+  states the rules for a dependency change: a version is taken only once it has been on crates.io
+  for at least 14 days (a RUSTSEC fix or an upstream security release on a line already in use
+  goes in at once, after the diff is read); one lockfile pull request per batch, with
+  `cargo update -p <crate>` in the root workspace, in `solidcore/` and in the plugin-example
+  locks; the pull request lists every crate as `old -> new` with its publish date and says
+  whether a package or source is new and whether a build script or proc-macro changed; a major
+  bump is its own pull request, one crate family at a time; a new crate with a `build.rs` is read
+  and added to `deny.toml`'s `allow-build-scripts` before the check passes, and a new proc-macro
+  crate is called out in the body with its source read; `workspace = true` by default and
+  crates.io the only source. A pull request that changes `Cargo.lock`, a `Cargo.toml` or
+  `deny.toml` now runs the whole `cargo deny --locked check --warn unmaintained advisories bans
+  sources`, and `ci` requires it: a vulnerability or an unsound API anywhere in the graph, a
+  yanked crate, a build script off the allow-list, a git dependency or an unknown registry fail
+  it. `AGENTS.md` never names the policy, and `CONTRIBUTING.md` and
+  `docs/book/src/dev/testing.md` still describe the old advisories-only job.
+- **Windows Clippy and a stub-kernel build are required now (2026-12-22)**: the new
+  `.github/workflows/windows-check.yml` cross-checks the workspace for Windows on a Linux runner
+  (`cargo xwin clippy --workspace --profile ci --locked --target x86_64-pc-windows-msvc -- -D
+  warnings`, Rust 1.99.1, after merging `main`) for every approved pull request, merge group and
+  batch that changes code, and the required `ci` check fails with it; Linux clippy never sees
+  code under `#[cfg(windows)]`, and the job lints the whole workspace, so an error or a warning
+  there fails an unrelated pull request. The `clippy` job also gained a `Stub kernel build` step
+  (`cargo xtask kernel-stub` plus a stub-kernel `cargo check --tests --locked` over eight
+  crates) and its timeout went from 30 to 40 minutes. Since 2026-12-22 the gate watches
+  `.github/workflows/ci.yml`, `windows-check.yml`, `pr-checks.yml`, `claim.yml`,
+  `docs/dependencies.md` and `deny.toml` in the `info` tier: reported, never a hold, not in the
+  pack.
+- **An icon is edited with its style guide (2026-12-22)**: `assets/README.md` asks for the
+  mandatory `crates/look/icons/STYLE_GUIDE.md` to be read before an icon is edited, and for the
+  SVG geometry and its command/UI assignments to be edited together and inspected in both themes
+  and at small sizes; a new command icon follows `assets/AGENTS.md`,
+  `crates/look/icons/AGENTS.md` and the style guide (`docs/design/joint-plate.md`). And
+  `docs/design/ui-architecture.md` adds "Do not grant new tools a legacy exception".
+- **The claim bot reads two more closing references (2026-12-14)**: `scripts/claim/claim.js` also
+  counts `Fixes owner/repo#N` and `Fixes https://github.com/owner/repo/issues/N` in a body when
+  they name this repository, and it strips nothing. `bin/claim_rule.py` reads them too since
+  2026-12-15, so a rival pull request that claims an issue only that way is a claim for the
+  arbiter (RULES.md, "What upstream changed").
 
 - **UX defaults and "fixes" (2026-12-06)**: a UX default changes only after a talk with the
   maintainers, and a "fix" of a behaviour someone dislikes checks the settings first
@@ -605,10 +655,21 @@ answers:
 | verdict | exit | what moved | what happens |
 |---|---|---|---|
 | PASS | 0 | nothing | the issue starts |
-| PASS_DRIFT | 0 | a skill or document the agent reads (not a process one), or an MCP skill | the issue starts; the brief carries upstream's diff verbatim; `state/rules/pending-review.md` asks a person to review |
+| PASS_DRIFT | 0 | a skill or document the agent reads (not a process one), or an MCP skill, or a path in the `info` tier, whose diff stays out of the brief | the issue starts; the brief carries upstream's diff verbatim unless only `info` paths moved; `state/rules/pending-review.md` asks a person to review |
 | PASS_FALLBACK | 0 | unknown: the fetch failed | the last good check is younger than 24 h, so it stands |
 | HOLD | 1 | AGENTS.md, a claim or PR skill (contributing, file-pr, babysit-pr, full-stop, takeover), `claim.js`, `pr-checks.js`, the PR template, or the CONTRIBUTING.md sections about sending a change, the rules or the tests | no new issue starts, and no saved slot without a PR is resumed; a slot with our PR goes on, with the new text in its brief |
 | UNKNOWN | 6 | unknown, and the last good check is older than 24 h | as HOLD |
+
+**Since 2026-12-22 it also watches, in the `info` tier, the paths that tell an agent how to work
+inside a directory and what a pull request has to pass**: the `AGENTS.md` of `assets/`,
+`crates/look/icons/` and `solidcore/`; `docs/dependencies.md` and `deny.toml`;
+`.github/workflows/ci.yml`, `windows-check.yml`, `pr-checks.yml`, `claim.yml` and
+`scripts/ci/affected.py`; `docs/design/ui-architecture.md`, `docs/design/joint-plate.md` and
+`assets/README.md`; every Markdown file under `skills/`, and `crates/mcp/src/conjure_skill.md`
+and `conjure_reference.md`. `info` is reported in the verdict and in
+`state/rules/pending-review.md`, never a hold, and never in the agents' pack. That is 63 watched
+paths at `origin/main` (`820addfabba`), and `bash bin/test-rules-gate.sh` covers it (34 ok, 0
+failures).
 
 Every brief carries the commit it was prepared under (`RULES:` line, `rules_sha` in the slot's
 state) and **upstream's hard rules copied word for word** from that commit's `AGENTS.md`, so an

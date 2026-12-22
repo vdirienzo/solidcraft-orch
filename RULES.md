@@ -13,8 +13,9 @@ decision about upstream's rules: it runs `git fetch origin` (three tries), compa
 `rules-snapshot/SHA256SUMS` and answers with its exit code:
 
 - **0 PASS**: the rules are the reviewed ones. **0 PASS_DRIFT**: something the agent reads moved
-  (an area skill, a document, an MCP skill): the issue starts, the brief carries upstream's diff
-  verbatim, and `state/rules/pending-review.md` asks for the review. **0 PASS_FALLBACK**: upstream
+  (an area skill, a document, an MCP skill), or a path in the `info` tier, whose diff stays out of
+  the brief: the issue starts, the brief carries upstream's diff verbatim for what the agent
+  reads, and `state/rules/pending-review.md` asks for the review. **0 PASS_FALLBACK**: upstream
   could not be read, but the last good check is younger than 24 h.
 - **1 HOLD**: `AGENTS.md` moved, or a claim or PR skill (contributing, file-pr, babysit-pr,
   full-stop, takeover), `claim.js`, `pr-checks.js`, the PR template, or the sections of
@@ -39,16 +40,150 @@ Until 2026-12-02 the wave ran that refresh by itself when only `AGENTS.md` or th
 `bash bin/rules-verdict.sh` stays as the long diagnosis (it also checks that the upstream paths our
 documents and briefs cite still exist).
 
-## What upstream changed (2026-11-25, 2026-11-28, 2026-12-02, 2026-12-06 and 2026-12-13) and what the orchestrator does now
+## What upstream changed (2026-11-25, 2026-11-28, 2026-12-02, 2026-12-06, 2026-12-13, 2026-12-14, 2026-12-15 and 2026-12-22) and what the orchestrator does now
 
+- **The minimum Rust is 1.98 (2026-12-22)**: `CONTRIBUTING.md` ("Get it running") now says "Rust
+  1.98 or newer (`rust-version` in Cargo.toml, required by the TypeScript parser in
+  `craft-script`)"; it said "Rust 1.95 or newer (`rust-version` in Cargo.toml, required by
+  egui/eframe 0.36)". The commit is `331ba031b9` (2026-12-15): oxc 0.161 declares
+  `rust-version` 1.98, "so the workspace's minimum moves with it". The pinned toolchain
+  (`rust-toolchain.toml`) is still 1.99.1 and `Cargo.toml` reads `rust-version = "1.98"`. What
+  the orchestrator does: nothing — the box runs 1.99.1 (`rustc 1.99.1`) and no document of ours
+  states the minimum as a rule (`grep -rn "1\.95"` in the orchestrator repository: the hits are
+  `state/`, `logs/`, `briefs/`, and the two bullets that record the old value, in
+  `README.md` and here).
+- **The app's MCP skills (2026-12-22)**: five of the seven `skills/*/SKILL.md` moved
+  (`-checking`, `-mechanisms`, `-modeling`, `-plugins`, `-sheetmetal`; with `CONTRIBUTING.md` they
+  are the 6 files of the old watch list that the gate reports as changed (+45/−55); the 26 paths
+  added on 2026-12-22 are reported as new), 14 files under `skills/` in all, and three
+  reference files are new: `skills/solidcraft-modeling/code-mode.md` (#33430),
+  `skills/solidcraft-plugins/reference/usage-counters.md` and
+  `skills/solidcraft-plugins/references/quickstarts.md`. `solidcraft-modeling` tells the agent to
+  pick the tool by the work — `run_script` (one TypeScript program: commands are functions,
+  `{expect: {bodies, volume_mm3}}` on a step, `check(ok, "what")`, the run stops at the first
+  wrong step, names its line and puts the design back, `dry_run: true`, `Math.pow` because `**`
+  is refused) for loops, computed positions and long builds, `batch` for a short fixed list,
+  `call_command` for one change; its `reference.md` adds "Canonical MCP shapes & high-frequency
+  traps" (an edge pick is a point in the edge's interior, never a corner vertex where 3 edges
+  meet), Forms (`form.prototype.*`), patterning picked faces (#32536), a `solid.shell` that
+  hollows many lofted bodies now (#34745) and a `list_commands {}` reply of ~37 KB (compact
+  id-only list by default). `solidcraft-checking` raises a solid pattern's count to 1..10000 (it
+  was 1..1000) and gives expressions `if` and `lt le gt ge eq ne` — no `<` or `==`: those give 1
+  or 0 and `if(condition, then, else)` takes `then` when the condition is not 0 (#34760); its
+  `reference/check-loop.md` seats a part with `occurrence.move {..., "until_contact":{}}` in one
+  call (#32883), lets `inspect.sweep_clearance` take `bodies` and answer the two nearest points
+  (#34621), checks a cable's bends with `od` (`folds` #33322, `route.body` #33937, a ribbon
+  `section` #34088) and says `inspect.machinability` judges only planes and cylinders
+  (`unjudged_faces`).
+  `solidcraft-mechanisms` lets a `joint.motion_link` offset be an expression its parameters
+  follow (#34255), and its `reference.md` adds `parts.insert` with `placements` (up to 1000 poses
+  in one call, #33934) and the joints `component.break_link` removes (#34262).
+  `solidcraft-plugins` moves both language quickstarts to `references/quickstarts.md` and the
+  usage counters (`control.usage()`: `fuel-used`, `fuel-limit`, `host-calls-used`,
+  `host-calls-limit`, `elapsed-ms`, `deadline-ms`) to `reference/usage-counters.md` to stay
+  under the CI length limit, and adds "Panel toolbar buttons" (`enabled` as a literal or a
+  panel-data binding, `min_host_version`, the `panel-plugin-v2` and `panel-dialog-plugin-v2`
+  worlds) and "Restore defaults" in entry dialogs (#30491). `solidcraft-sheetmetal` gives a
+  flange segment a junction `relief` (`straight`, `rectangular`, `obround`, `tear`, `notch`;
+  `round` is refused, #29748). What the orchestrator does: nothing — these are the MCP's skills
+  (`skills/`), our three documents state none of them, and the gate never holds on them
+  (`bin/rules-snapshot.sh`: "information only: bin/rules_gate.py never holds on them"). It
+  watches every Markdown file under `skills/`, and `crates/mcp/src/conjure_skill.md` and
+  `conjure_reference.md`, in the `info` tier since 2026-12-22.
+- **The dependency policy (2026-12-22)**: `docs/dependencies.md` is new and states rules `AGENTS.md`
+  never links (`AGENTS.md` never mentions it, nor `deny.toml`): take a version only once it
+  has been on crates.io for at least 14 days (a RUSTSEC fix or an upstream security release on a
+  line already used goes in at once, after someone has read the diff); one lockfile pull request
+  per batch, not one per crate (`cargo update -p <crate>` in the root workspace, in `solidcore/`
+  and in the plugin-example locks), listing every crate as `old -> new` with its publish date and
+  saying whether any package or source is new and whether any build script or proc-macro changed;
+  a major-version bump is its own pull request, one crate family at a time; a new crate with a
+  `build.rs` fails the Dependency advisories check until someone has read the build script and
+  added it to `deny.toml`'s `allow-build-scripts`; a new proc-macro crate is called out in the
+  body and its source read; prefer `workspace = true`; only crates.io is a source (git
+  dependencies and other registries are denied); an advisory ignored in `deny.toml` carries its
+  reason and the condition for removing it. `deny.toml` now checks with every feature on, with
+  `unsound = "all"` and `yanked = "deny"` (it was `"warn"`), and `ci.yml` runs
+  `cargo deny --locked check --warn unmaintained advisories bans sources` on a pull request that
+  changes `Cargo.lock`, a `Cargo.toml` or `deny.toml`, where it ran advisories only. What the
+  orchestrator does: nothing in the agents' work — no agent of ours adds or bumps a dependency.
+  Since 2026-12-22 the gate watches `docs/dependencies.md` and `deny.toml` in the `info` tier: it
+  reports a change and leaves it in `state/rules/pending-review.md`, it never holds, and the diff
+  does not go into the brief.
+  (Found by the sweep of the paths the gate did not watch until 2026-12-22; `CONTRIBUTING.md:199-201` and
+  `docs/book/src/dev/testing.md:64-69` still describe the old advisories-only job.)
+- **Checks, labels and instructions outside the holding rules (2026-12-22)**:
+  `.github/workflows/windows-check.yml` is new and its `Windows Clippy` job
+  (`cargo xwin clippy --workspace --profile ci --locked --target x86_64-pc-windows-msvc -- -D
+  warnings` on a Linux runner, Rust 1.99.1, after merging main) is required by `ci` when the pull
+  request changes code; `ci.yml`'s `clippy` job gained a `Stub kernel build` step (`cargo xtask
+  kernel-stub` and a stub-kernel `cargo check`, timeout 30 → 40 minutes); `deny.toml` counts as a
+  dependency change; the labels `checks:refresh` and `render-tests` start a fresh run of the head,
+  where before only `approved-for-ci` did; `scripts/ci/affected.py` selects the whole workspace
+  for a change to `windows-check.yml`, maps `attribution/` to `xtask`, adds `tests/units/` and
+  `tests/kernel-cases/`, and for a change in `solidcore/crates/` selects only the packages that
+  use that crate; `scripts/ci/release_pr.py` accepts a fold-only release pull request on a
+  `release-<version>-<what>` branch and refuses one that folds nothing. Elsewhere
+  `docs/design/ui-architecture.md` says "Do not grant new tools a legacy exception" and asks the
+  introducing pull request to update the inventory of canvas kinds; `assets/README.md` makes the
+  UI style guide mandatory reading before editing an icon; `crates/mcp/src/conjure_skill.md` and
+  `conjure_reference.md` are new instructions for an agent in the app's Conjure mode (edge and
+  face picks must be plain numbers). What the orchestrator does: nothing — the box's local gate
+  (`cargo xtask fast --base origin/main` plus `cargo xtask app-geometry`) runs neither Windows
+  Clippy nor the stub kernel build, and no document of ours mentions the two labels, which rule 7
+  does not list. Since 2026-12-22 the gate watches `windows-check.yml`, `ci.yml`, `pr-checks.yml`,
+  `claim.yml`, `scripts/ci/affected.py`, the three subdirectory `AGENTS.md`,
+  `docs/design/ui-architecture.md`, `docs/design/joint-plate.md` and `assets/README.md` in the
+  `info` tier: reported, never a hold, not in the pack.
+- **The claim rule reads the two closing forms too (2026-12-15)**: `scripts/claim/claim.js`
+  (`referencedIssues`, commit `43c0be275e`, 2026-12-14) now takes the repository as its third
+  argument and counts `Fixes owner/repo#N` and `Fixes https://github.com/owner/repo/issues/N`
+  only when they name it, any case. What the orchestrator does: `bin/claim_rule.py` translates
+  the new expression and passes `repo` through `claimed_issues`, so those references are claims
+  for the arbiter and for the selection (`bin/next-issue.py`, `bin/issue-card.py`) as they are for
+  the bot, inside a code block or an HTML comment too; a reference to another repository is not a
+  claim. `bin/test-claim-rule.py` passes the repository to the real claim.js and adds the corners
+  of the new expression (a full URL, `www.`, a trailing slash, punctuation, eight digits, another
+  repository, a code block). The brief is unchanged: our drafts say `Fixes #N`.
+- **The claim bot reads two more closing references (2026-12-14)**: `scripts/claim/claim.js`
+  (`referencedIssues`, PR #32623) now also counts, in a pull request's body, `Fixes owner/repo#N`
+  and `Fixes https://github.com/owner/repo/issues/N`, and only when they name this repository (any
+  case); a reference inside a code block or an HTML comment counts too, because claim.js strips
+  nothing. `#N` in the title and `Fixes #N` in the body are unchanged. What the orchestrator did
+  until 2026-12-15 (the bullet above): `bin/claim_rule.py` copied `referencedIssues` without the
+  two new forms. In plain text `Fixes owner/repo#N` was already a claim for us (pr-checks.js's
+  `parseClosing` is the other half of the union), but a pull request that claimed an issue only
+  with a full issue URL, or with `owner/repo#N` inside a code block or an HTML comment, looked
+  free to the arbiter and was a claim for the bot: the expensive direction. The brief is
+  unchanged: our drafts say `Fixes #N`.
+- **Two more edges inside `solidcore/` (2026-12-14 and 2026-12-15)**: `solidcore/docs/layers.md`
+  adds the layer `solidcore-weld-values` (a weld bead operation's plain values, which
+  `solidcore-ops` re-exports under its `bead` paths and may depend on; PR #31513) and lets
+  `solidcore-nurbs` depend on `solidcore-par`, a large banded solve shared over threads (PR
+  #32968). What the orchestrator does: nothing — both are inside `solidcore/`, which the veto of
+  rule 5 covers like the rest of the kernel.
+- **The app's MCP skills (2026-12-14 and 2026-12-15)**: six of the seven `skills/*/SKILL.md` now
+  use the tool names the server lists by default (#32830): `call_command {"id": ...}` instead of
+  `execute`, `find_commands {query}` instead of `list_commands {filter}`, and `file.new`,
+  `doc.open`, `file.save` and `file.export` as commands; an older server lists only the tools by
+  name. `solidcraft-checking`'s `reference/check-loop.md` names the commands that answer each
+  assembly check (#32338): clearance with the smallest accepted gap, one part against the rest,
+  seating a part until it touches, `unchecked_steps` before calling an insertion path clear, tool
+  access, holes on imported STEP parts (which come in with `file.insert_step` and keep their
+  link), rays and cable routes. A new fillet's or chamfer's reply lists the edge each pick
+  resolved to (#32247), an edge flange can unfold by its own `k_factor` or `bend_allowance`
+  (#32315), and the plugins skill points at `reference/` (#30497). What the orchestrator does:
+  nothing — these are the MCP's skills (`skills/`), our three documents state none of them, and
+  the gate never holds on them.
 - **All geometry maths is `solidcore/`'s (2026-12-13)**: a hard rule of `AGENTS.md` now reads
   "All geometry maths goes in `solidcore/`, from every crate; feature crates keep only choices"
   (`.agents/skills/solidcraft-layers/SKILL.md`, step 0; `solidcore/docs/layers.md`): a
   `crates/feature-*` crate keeps choices (parameters, tables, which edges, call order) and its
   geometry is solidcore's; maths on plain numbers and `cad-values` lives in the open maths crates
-  `solidcore-numerics`/`-geom`/`-nurbs` (today `cad-geom`/`cad-nurbs`), callable from any crate;
-  `crates/math` and the maths of `crates/geom` move into solidcore, one job per pull request; the
-  adapter is `crates/kernel-solidcore` and `crates/smlib` (the STEP reader is now
+  `solidcore-numerics`/`-geom`/`-nurbs` (today `solidcore-numerics`/`cad-geom`/`solidcore-nurbs`;
+  `solidcore-geom` is a planned cut), callable from any crate; `crates/math` and the maths of
+  `crates/geom` move into solidcore, one job per pull request; the adapter is
+  `crates/kernel-solidcore` and `crates/smlib` (the STEP reader is now
   `crates/kernel-solidcore/src/step_in`, `.agents/skills/solidcraft-file-formats/SKILL.md`).
   `cargo xtask app-geometry` now runs over every crate of the application, found from
   `cargo metadata`, and its ledger only shrinks. What the orchestrator does: feature math is no
@@ -110,11 +245,11 @@ documents and briefs cite still exist).
   loop" (write the checks first, with the command, the expected number and the tolerance; never
   plan or check by volume; a screenshot is never a check) and "Checks in Python" (the `solidcraft`
   package from PyPI); `solidcraft-modeling`, `solidcraft-editing` and `solidcraft-mechanisms`
-  point at it (`report: true` on `batch`, `delta: true` on `execute`, `inspect.interference`,
-  `inspect.holes`); `solidcraft-reporting` adds `diagnostics.report_issue`, which uploads a report
-  to tickets.solidcraft.io and has to be asked for first. What the orchestrator does: nothing —
-  these are the MCP's skills (`skills/`), our three documents state none of them, and the gate
-  never holds on them.
+  point at it (`report: true` on `batch`, `delta: true` on `execute` (now on `call_command`,
+  2026-12-15), `inspect.interference`, `inspect.holes`); `solidcraft-reporting` adds
+  `diagnostics.report_issue`, which uploads a report to tickets.solidcraft.io and has to be asked
+  for first. What the orchestrator does: nothing — these are the MCP's skills (`skills/`), our
+  three documents state none of them, and the gate never holds on them.
 - **The heavy tests a pull request skips (2026-12-06)**: `CONTRIBUTING.md` and
   `docs/book/src/dev/testing.md` now also list "the tests that take over a minute on a CI
   runner (#25666)" among the heavy tests a pull request skips; they run in full validation

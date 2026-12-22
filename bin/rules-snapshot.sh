@@ -26,6 +26,26 @@
 # split (solidcore/docs/layers.md), and the app's modelling skills
 # (skills/*/SKILL.md, information only: bin/rules_gate.py never holds on them).
 #
+# 2026-12-22: every file that tells agents how to work with the repository is
+# watched now, not only the ones the orchestrator imitates or copies into a
+# brief (briefs/brief-gate-2026-12-22.md). Added, all of them information only
+# for bin/rules_gate.py (it reports them, it never holds on them):
+#   - the agent instructions of a subdirectory: assets/AGENTS.md,
+#     crates/look/icons/AGENTS.md, solidcore/AGENTS.md (the root AGENTS.md
+#     still holds);
+#   - the dependency policy and the config that enforces it:
+#     docs/dependencies.md, deny.toml;
+#   - what a pull request has to pass: .github/workflows/{ci,windows-check,
+#     pr-checks,claim}.yml and scripts/ci/affected.py;
+#   - the rules for agents that live in documents: docs/design/ui-architecture.md,
+#     docs/design/joint-plate.md, assets/README.md;
+#   - the app's MCP server: EVERY Markdown file under skills/ at any depth
+#     (a reference file added upstream tomorrow is watched without a change
+#     here) and crates/mcp/src/conjure_{skill,reference}.md.
+# A path of this list that upstream does not have is simply not in the tree of
+# $REF: it is not in the manifest, and if it was in an older manifest the check
+# reports it as SE-FUE. Nothing fails for a path that is not there.
+#
 # MARKING A REVIEW IS A PERSON'S ACT (2026-12-02): --update writes REVIEWED,
 # the claim "our documents were read against this upstream commit". bin/wave.sh
 # used to run it BY ITSELF, and the claim was false. The gate
@@ -134,14 +154,21 @@ while IFS= read -r rel; do
   case "$rel" in
     AGENTS.md|CONTRIBUTING.md|scripts/pr-checks/pr-checks.js|scripts/claim/claim.js|.github/pull_request_template.md) ;;
     .agents/skills/README.md|docs/book/src/dev/contributing.md|docs/book/src/dev/testing.md|solidcore/docs/layers.md) ;;
+    # 2026-12-22: watched and reported, never held (bin/rules_gate.py: info).
+    assets/AGENTS.md|crates/look/icons/AGENTS.md|solidcore/AGENTS.md) ;;
+    docs/dependencies.md|deny.toml) ;;
+    .github/workflows/ci.yml|.github/workflows/windows-check.yml|.github/workflows/pr-checks.yml|.github/workflows/claim.yml|scripts/ci/affected.py) ;;
+    docs/design/ui-architecture.md|docs/design/joint-plate.md|assets/README.md) ;;
+    crates/mcp/src/conjure_skill.md|crates/mcp/src/conjure_reference.md) ;;
     .agents/skills/*/SKILL.md)
       # Solo el SKILL.md de primer nivel de cada skill.
       rest="${rel#.agents/skills/}"
       case "$rest" in */*/*) continue ;; esac
       ;;
-    skills/*/SKILL.md)
-      rest="${rel#skills/}"
-      case "$rest" in */*/*) continue ;; esac
+    skills/*.md)
+      # 2026-12-22: every Markdown file under skills/, at any depth: the
+      # SKILL.md of each skill, skills/README.md and the reference files.
+      # Anything that is not Markdown (the scripts, the templates) stays out.
       ;;
     *) continue ;;
   esac
@@ -151,7 +178,14 @@ done < <(git -C "$REPO" ls-tree -r --name-only "$upstream_sha" -- \
            AGENTS.md CONTRIBUTING.md scripts/pr-checks/pr-checks.js scripts/claim/claim.js \
            .github/pull_request_template.md .agents/skills skills \
            docs/book/src/dev/contributing.md docs/book/src/dev/testing.md \
-           solidcore/docs/layers.md 2>/dev/null \
+           solidcore/docs/layers.md \
+           assets/AGENTS.md crates/look/icons/AGENTS.md solidcore/AGENTS.md \
+           docs/dependencies.md deny.toml \
+           .github/workflows/ci.yml .github/workflows/windows-check.yml \
+           .github/workflows/pr-checks.yml .github/workflows/claim.yml \
+           scripts/ci/affected.py \
+           docs/design/ui-architecture.md docs/design/joint-plate.md assets/README.md \
+           crates/mcp/src/conjure_skill.md crates/mcp/src/conjure_reference.md 2>/dev/null \
          | LC_ALL=C sort)
 
 if [ ! -s "$CURRENT" ]; then

@@ -34,7 +34,12 @@
 #              section about sending a change, the rules or the tests;
 #        pack  any other dev skill or document the agent reads: the agent
 #              gets upstream's diff verbatim in its brief, and we go on;
-#        info  a modelling skill of the app's MCP server (skills/).
+#        info  information only: the app's MCP server (skills/, conjure_*.md),
+#              the agent instructions of a subdirectory, the dependency
+#              policy, what a pull request has to pass and the rules for
+#              agents that live in design documents (2026-12-22). Reported
+#              in the verdict and in pending-review.md; never a hold, and
+#              the diff never goes into an agent's brief.
 #   5. WRITES THE PACK: state/rules/pack-<sha>.md, upstream's "Hard rules"
 #      section of AGENTS.md copied word for word, plus the diff of what moved
 #      since the review. bin/prepare-slot.sh puts it in the agent's brief.
@@ -96,6 +101,38 @@ PROCESS_SKILLS = (
 )
 # CONTRIBUTING.md is long and mostly for people: only these sections hold.
 CONTRIBUTING_HOLD_SECTIONS = ("Sending a change", "Rules that aren't negotiable", "Tests")
+# The paths the gate only REPORTS (2026-12-22): files that tell agents how to
+# work with the repository and are neither imitated by the orchestrator nor
+# copied into an agent's brief. bin/rules-snapshot.sh watches them; a change
+# in one of them is drift in the verdict and in state/rules/pending-review.md,
+# it never holds, and its diff never reaches build_pack. The words are the
+# gate's own, one per group of the brief (briefs/brief-gate-2026-12-22.md).
+INFO_FILES = {
+    # Agent instructions in a subdirectory (the root AGENTS.md holds).
+    "assets/AGENTS.md": "instructions for agents in a subdirectory",
+    "crates/look/icons/AGENTS.md": "instructions for agents in a subdirectory",
+    "solidcore/AGENTS.md": "instructions for agents in a subdirectory",
+    # The dependency policy and the config that enforces it.
+    "docs/dependencies.md": "the dependency policy and the config that enforces it",
+    "deny.toml": "the dependency policy and the config that enforces it",
+    # What a pull request has to pass.
+    ".github/workflows/ci.yml": "what a pull request has to pass",
+    ".github/workflows/windows-check.yml": "what a pull request has to pass",
+    ".github/workflows/pr-checks.yml": "what a pull request has to pass",
+    ".github/workflows/claim.yml": "what a pull request has to pass",
+    "scripts/ci/affected.py": "what a pull request has to pass",
+    # Rules for agents inside documents.
+    "docs/design/ui-architecture.md": "a rule for agents in a design document",
+    "docs/design/joint-plate.md": "a rule for agents in a design document",
+    "assets/README.md": "a rule for agents in the assets README",
+    # The app's MCP server, outside skills/.
+    "crates/mcp/src/conjure_skill.md": "instructions for an agent in the app's MCP server",
+    "crates/mcp/src/conjure_reference.md": "instructions for an agent in the app's MCP server",
+}
+# skills/<name>/SKILL.md: the shape the gate watched before 2026-12-22, and
+# the words it used for it. Every other Markdown file under skills/ (a
+# reference file, skills/README.md) is new and says what it is instead.
+SKILL_OF_MCP_RE = re.compile(r"^skills/[^/]+/SKILL\.md$")
 
 VERDICT_EXIT = {"PASS": 0, "PASS_DRIFT": 0, "PASS_FALLBACK": 0, "HOLD": 1, "UNKNOWN": 6}
 # A verdict that came from a failed fetch is not reused: the next call tries again.
@@ -234,8 +271,12 @@ def classify(path, old, new):
         if hit:
             return "hold", "CONTRIBUTING.md sections: " + ", ".join(hit)
         return "pack", "CONTRIBUTING.md, outside the sections about sending a change, the rules and the tests"
+    if path in INFO_FILES:
+        return "info", INFO_FILES[path]
     if path.startswith("skills/"):
-        return "info", "a modelling skill of the app's MCP server"
+        if SKILL_OF_MCP_RE.match(path):
+            return "info", "a modelling skill of the app's MCP server"
+        return "info", "instructions for an agent in the app's MCP server"
     return "pack", "an area skill or a document the agent reads"
 
 

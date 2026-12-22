@@ -23,7 +23,20 @@
 #   8. a failed fetch passes on a recent good check (PASS_FALLBACK) and is
 #      UNKNOWN (exit 6) on an old one; an UNKNOWN is never reused;
 #   9. --env prints the commit, the verdict and the pack for prepare-slot.sh;
-#  10. the gate never writes the review record (REVIEWED).
+#  10. the gate never writes the review record (REVIEWED);
+#  11. the paths added on 2026-12-22 are in the manifest, only Markdown is
+#      watched under skills/, and a path of the list that upstream does not
+#      have is left out of it;
+#  12. every path of the new list is classified info, whatever it is compared
+#      against (changed, new upstream, dropped upstream);
+#  13. a change in a path of the new list is info: PASS_DRIFT, rc=0, in
+#      pending-review.md and NOT in the pack;
+#  14. the root AGENTS.md still holds (rc=1) while the AGENTS.md of a
+#      subdirectory, watched in the same run, stays info;
+#  15. a path of the new list that upstream does not have any more is info
+#      drift (SE-FUE) and nothing crashes;
+#  16. a Markdown file added under skills/ after the review is info drift
+#      (NUEVO, PASS_DRIFT, rc=0) and is not in the pack.
 #
 # Run:  bash bin/test-rules-gate.sh
 # ---------------------------------------------------------------------------
@@ -48,7 +61,9 @@ CO="$TMP/checkout"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 git init -q -b main "$UP"
 mkdir -p "$UP/.agents/skills/solidcraft-file-pr" "$UP/.agents/skills/solidcraft-ui" \
-         "$UP/scripts/claim" "$UP/skills/solidcraft-modeling" "$UP/.github"
+         "$UP/scripts/claim" "$UP/scripts/ci" "$UP/skills/solidcraft-modeling/reference" \
+         "$UP/skills/solidcraft-modeling/scripts" "$UP/.github/workflows" "$UP/assets" \
+         "$UP/crates/look/icons" "$UP/crates/mcp/src" "$UP/solidcore" "$UP/docs/design"
 cat > "$UP/AGENTS.md" <<'MD'
 # Instructions for agents
 
@@ -73,6 +88,33 @@ echo "ui rule v1" > "$UP/.agents/skills/solidcraft-ui/SKILL.md"
 echo "const CLAIM_HOURS = 72;" > "$UP/scripts/claim/claim.js"
 echo "modeling v1" > "$UP/skills/solidcraft-modeling/SKILL.md"
 echo "Changes a default: no" > "$UP/.github/pull_request_template.md"
+# The paths the gate started to watch on 2026-12-22
+# (briefs/brief-gate-2026-12-22.md), one group each: the 15 fixed paths are all
+# here, so the manifest tests pin every one of them (a typo in the case arm or
+# in the ls-tree pathspec of bin/rules-snapshot.sh fails the suite). The path of
+# the list that upstream does NOT have is skills/solidcraft-modeling/reference/
+# added-later.md: section 11 checks that it stays out of the manifest, and
+# section 16 adds it upstream after the review.
+echo "assets rules v1" > "$UP/assets/AGENTS.md"
+echo "icon rules v1" > "$UP/crates/look/icons/AGENTS.md"
+echo "solidcore rules v1" > "$UP/solidcore/AGENTS.md"
+echo "dependency policy v1" > "$UP/docs/dependencies.md"
+echo "[licenses] v1" > "$UP/deny.toml"
+echo "ci v1" > "$UP/.github/workflows/ci.yml"
+echo "windows-check v1" > "$UP/.github/workflows/windows-check.yml"
+echo "pr-checks workflow v1" > "$UP/.github/workflows/pr-checks.yml"
+echo "claim workflow v1" > "$UP/.github/workflows/claim.yml"
+echo "affected v1" > "$UP/scripts/ci/affected.py"
+echo "ui architecture v1" > "$UP/docs/design/ui-architecture.md"
+echo "joint plate v1" > "$UP/docs/design/joint-plate.md"
+echo "assets readme v1" > "$UP/assets/README.md"
+echo "skills index v1" > "$UP/skills/README.md"
+echo "modeling reference v1" > "$UP/skills/solidcraft-modeling/reference.md"
+echo "modeling deep reference v1" > "$UP/skills/solidcraft-modeling/reference/deep.md"
+echo "conjure skill v1" > "$UP/crates/mcp/src/conjure_skill.md"
+echo "conjure reference v1" > "$UP/crates/mcp/src/conjure_reference.md"
+# Not Markdown: it must stay out of the manifest.
+echo "print('run')" > "$UP/skills/solidcraft-modeling/scripts/run.py"
 git -C "$UP" add -A && git -C "$UP" commit -qm base
 git clone -q "$UP" "$CO"
 
@@ -90,6 +132,14 @@ GATE=(bash "$HERE/rules-gate.sh")
 mark() { bash "$HERE/rules-snapshot.sh" --mark-reviewed >/dev/null 2>&1; }
 verdict() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"])' "$RULES_STATE_DIR/last-check.json" 2>/dev/null; }
 hist_lines() { [ -f "$RULES_STATE_DIR/history.jsonl" ] && wc -l < "$RULES_STATE_DIR/history.jsonl" || echo 0; }
+# A line of the manifest is "<sha256>  <path>". This drops the first field and
+# compares the rest with the path as a STRING, whole: the dots of a path are
+# literal (a wrong path that differs only at a "." cannot satisfy it) and a
+# longer path that merely starts with it cannot either. grep -q " $p\$" did
+# neither: its "." was a wildcard.
+manifest_has() {  # <path> -> 0 when the manifest carries exactly that path
+  awk -v p="$1" '{ sub(/^[^ ]+ +/, ""); if ($0 == p) f = 1 } END { exit !f }' "$RULES_SNAPSHOT"
+}
 
 # --- 1. no snapshot --------------------------------------------------------
 OUT="$("${GATE[@]}" --fresh 2>&1)"; RC=$?
@@ -209,6 +259,171 @@ OUT="$("${GATE[@]}" 2>&1)"; RC=$?
 [ "$RC" = 0 ] && [ "$(verdict)" = PASS ] && printf '%s' "$OUT" | grep -q 'unchanged, not in the manifest yet' \
   && ok "a file the manifest did not track, unchanged since the review, is not drift" \
   || no "a file the manifest did not track, unchanged since the review, is not drift" "rc=$RC $OUT"
+mark
+
+# --- 11. the paths of 2026-12-22 are in the manifest --------------------------
+# The 15 fixed paths of the brief and the Markdown files under skills/ that the
+# fixture has; skills/solidcraft-modeling/reference/added-later.md is the path
+# of the list that upstream does not have (section 16 adds it later).
+MISSING=""
+for p in assets/AGENTS.md crates/look/icons/AGENTS.md solidcore/AGENTS.md \
+         docs/dependencies.md deny.toml \
+         .github/workflows/ci.yml .github/workflows/windows-check.yml \
+         .github/workflows/pr-checks.yml .github/workflows/claim.yml scripts/ci/affected.py \
+         docs/design/ui-architecture.md docs/design/joint-plate.md assets/README.md \
+         skills/README.md skills/solidcraft-modeling/reference.md \
+         skills/solidcraft-modeling/reference/deep.md \
+         crates/mcp/src/conjure_skill.md crates/mcp/src/conjure_reference.md; do
+  manifest_has "$p" || MISSING="$MISSING $p"
+done
+[ -z "$MISSING" ] && ok "the manifest tracks the paths added on 2026-12-22" \
+  || no "the manifest tracks the paths added on 2026-12-22" "$MISSING"
+if manifest_has skills/solidcraft-modeling/scripts/run.py; then
+  no "under skills/ only Markdown is watched"
+else
+  ok "under skills/ only Markdown is watched"
+fi
+if manifest_has skills/solidcraft-modeling/reference/added-later.md; then
+  no "a path of the list that upstream does not have stays out of the manifest"
+else
+  ok "a path of the list that upstream does not have stays out of the manifest"
+fi
+
+# --- 12. the classification of the paths of 2026-12-22 ------------------------
+CLS="$(python3 - "$HERE" <<'PY'
+import importlib.util
+import sys
+
+spec = importlib.util.spec_from_file_location("rules_gate", sys.argv[1] + "/rules_gate.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+INFO = {
+    "assets/AGENTS.md": "instructions for agents in a subdirectory",
+    "crates/look/icons/AGENTS.md": "instructions for agents in a subdirectory",
+    "solidcore/AGENTS.md": "instructions for agents in a subdirectory",
+    "docs/dependencies.md": "the dependency policy and the config that enforces it",
+    "deny.toml": "the dependency policy and the config that enforces it",
+    ".github/workflows/ci.yml": "what a pull request has to pass",
+    ".github/workflows/windows-check.yml": "what a pull request has to pass",
+    ".github/workflows/pr-checks.yml": "what a pull request has to pass",
+    ".github/workflows/claim.yml": "what a pull request has to pass",
+    "scripts/ci/affected.py": "what a pull request has to pass",
+    "docs/design/ui-architecture.md": "a rule for agents in a design document",
+    "docs/design/joint-plate.md": "a rule for agents in a design document",
+    "assets/README.md": "a rule for agents in the assets README",
+    "crates/mcp/src/conjure_skill.md": "instructions for an agent in the app's MCP server",
+    "crates/mcp/src/conjure_reference.md": "instructions for an agent in the app's MCP server",
+    "skills/README.md": "instructions for an agent in the app's MCP server",
+    "skills/solidcraft-modeling/reference.md": "instructions for an agent in the app's MCP server",
+    "skills/solidcraft-plugins/reference/usage-counters.md":
+        "instructions for an agent in the app's MCP server",
+}
+bad = []
+for path, why in INFO.items():
+    # Changed, new upstream (no older copy) and dropped upstream (no newer copy).
+    for old, new in (("old", "new"), ("old", None), (None, "new")):
+        got = m.classify(path, old, new)
+        if got != ("info", why):
+            bad.append(f"{path} old={old!r} new={new!r} -> {got}")
+# The tiers that hold and the pack tier are untouched.
+for path, tier in {
+    "AGENTS.md": "hold",
+    "scripts/claim/claim.js": "hold",
+    ".agents/skills/solidcraft-file-pr/SKILL.md": "hold",
+    ".agents/skills/solidcraft-ui/SKILL.md": "pack",
+    "solidcore/docs/layers.md": "pack",
+}.items():
+    got = m.classify(path, "old", "new")[0]
+    if got != tier:
+        bad.append(f"{path} -> {got}, expected {tier}")
+skill = m.classify("skills/solidcraft-modeling/SKILL.md", "old", "new")
+if skill != ("info", "a modelling skill of the app's MCP server"):
+    bad.append(f"skills/<name>/SKILL.md -> {skill}")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+)"; CLS_RC=$?
+[ "$CLS_RC" = 0 ] && ok "every path of the new list is info; the hold and pack tiers are untouched" \
+  || no "every path of the new list is info; the hold and pack tiers are untouched" "$CLS"
+
+# --- 13. a change in a path of the new list is information --------------------
+commit_up assets/AGENTS.md "assets rules v2: read the style guide first"
+commit_up deny.toml "[licenses] v2"
+commit_up .github/workflows/windows-check.yml "windows-check v2: clippy on Windows"
+commit_up docs/design/joint-plate.md "joint plate v2: a new icon follows the style guide"
+commit_up skills/solidcraft-modeling/reference.md "modeling reference v2: pick the midpoint"
+commit_up crates/mcp/src/conjure_skill.md "conjure skill v2"
+OUT="$("${GATE[@]}" --fresh 2>&1)"; RC=$?
+PACK="$(ls -t "$RULES_STATE_DIR"/pack-*.md | head -1)"
+IN_INFO=1
+IN_PACK=""
+for p in assets/AGENTS.md deny.toml .github/workflows/windows-check.yml \
+         docs/design/joint-plate.md skills/solidcraft-modeling/reference.md \
+         crates/mcp/src/conjure_skill.md; do
+  printf '%s' "$OUT" | grep -qF "CAMBIO  $p  [info: " || IN_INFO=0
+  if grep -qF "$p" "$PACK"; then IN_PACK="$IN_PACK $p"; fi
+done
+if [ "$RC" = 0 ] && [ "$(verdict)" = PASS_DRIFT ] && [ "$IN_INFO" = 1 ] && [ -z "$IN_PACK" ]; then
+  ok "a change in a path of the new list is info: PASS_DRIFT (rc=0), not in the pack"
+else
+  no "a change in a path of the new list is info: PASS_DRIFT (rc=0), not in the pack" \
+     "rc=$RC in_info=$IN_INFO in_pack=$IN_PACK $OUT"
+fi
+if grep -qF '(info: the dependency policy' "$RULES_STATE_DIR/pending-review.md" \
+   && grep -qF '`crates/mcp/src/conjure_skill.md`' "$RULES_STATE_DIR/pending-review.md"; then
+  ok "the note for the person lists the info drift (pending-review.md)"
+else
+  no "the note for the person lists the info drift (pending-review.md)" \
+     "$(cat "$RULES_STATE_DIR/pending-review.md" 2>/dev/null)"
+fi
+mark
+
+# --- 14. the root AGENTS.md still holds ---------------------------------------
+# (the same run watches the AGENTS.md of a subdirectory: it must not hold)
+commit_up assets/AGENTS.md "assets rules v3"
+commit_up AGENTS.md "- A new hard rule of the root." append
+OUT="$("${GATE[@]}" --fresh 2>&1)"; RC=$?
+if [ "$RC" = 1 ] && [ "$(verdict)" = HOLD ] \
+   && printf '%s' "$OUT" | grep -qF "CAMBIO  AGENTS.md  [hold: " \
+   && printf '%s' "$OUT" | grep -qF "CAMBIO  assets/AGENTS.md  [info: "; then
+  ok "the root AGENTS.md holds (rc=1) and the AGENTS.md of a subdirectory stays info"
+else
+  no "the root AGENTS.md holds (rc=1) and the AGENTS.md of a subdirectory stays info" "rc=$RC $OUT"
+fi
+mark
+
+# --- 15. a path of the new list that upstream does not have any more ----------
+git -C "$UP" rm -q docs/dependencies.md
+git -C "$UP" commit -qm "upstream dropped docs/dependencies.md"
+OUT="$("${GATE[@]}" --fresh 2>&1)"; RC=$?
+PACK="$(ls -t "$RULES_STATE_DIR"/pack-*.md | head -1)"
+if [ "$RC" = 0 ] && [ "$(verdict)" = PASS_DRIFT ] \
+   && printf '%s' "$OUT" | grep -qF "SE-FUE  docs/dependencies.md  [info: " \
+   && ! printf '%s' "$OUT" | grep -qi 'traceback' \
+   && ! grep -qF 'docs/dependencies.md' "$PACK"; then
+  ok "a path of the new list that upstream dropped is info drift, and nothing crashes"
+else
+  no "a path of the new list that upstream dropped is info drift, and nothing crashes" "rc=$RC $OUT"
+fi
+mark
+
+# --- 16. a Markdown file added under skills/ after the review -----------------
+# (the manifest is the reviewed one: the file did not exist when it was marked)
+printf '%s\n' "added later: a rule an agent reads in the app's MCP server" \
+  > "$UP/skills/solidcraft-modeling/reference/added-later.md"
+git -C "$UP" add skills/solidcraft-modeling/reference/added-later.md
+git -C "$UP" commit -qm "a new reference file of skills/"
+OUT="$("${GATE[@]}" --fresh 2>&1)"; RC=$?
+PACK="$(ls -t "$RULES_STATE_DIR"/pack-*.md | head -1)"
+if [ "$RC" = 0 ] && [ "$(verdict)" = PASS_DRIFT ] \
+   && printf '%s' "$OUT" | grep -qF "NUEVO   skills/solidcraft-modeling/reference/added-later.md  [info: " \
+   && ! grep -qF 'added-later.md' "$PACK"; then
+  ok "a Markdown file added under skills/ after the review is info drift (PASS_DRIFT, rc=0), not in the pack"
+else
+  no "a Markdown file added under skills/ after the review is info drift (PASS_DRIFT, rc=0), not in the pack" \
+     "rc=$RC $OUT"
+fi
 mark
 
 # --- 8. the fetch fails ------------------------------------------------------------

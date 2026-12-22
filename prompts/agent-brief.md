@@ -69,10 +69,11 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
    (parameters, tables, which edges, call order) and its geometry is solidcore's
    (`.agents/skills/solidcraft-layers/SKILL.md`, step 0). Maths on plain numbers and
    `cad-values` types lives in the open maths crates `solidcore-numerics`/`-geom`/`-nurbs`
-   (today `cad-geom`/`cad-nurbs`), callable from any crate. If the fix needs geometry maths or a
-   change inside `solidcore/`, `crates/kernel` or its adapter (`crates/kernel-solidcore`,
-   `crates/smlib`), measure the cause, write it down and stop with verdict `blocked`: this box
-   does not build and test the kernel.
+   (today `solidcore-numerics`/`cad-geom`/`solidcore-nurbs`; `solidcore-geom` is a planned
+   cut), callable from any crate. If the fix needs geometry maths or a change inside
+   `solidcore/`, `crates/kernel` or its adapter (`crates/kernel-solidcore`, `crates/smlib`),
+   measure the cause, write it down and stop with verdict `blocked`: this box does not build
+   and test the kernel.
 5. **Push after every commit that builds** (the RED test first, then the fix). A turn that
    dies keeps only what is in the fork. While the PR is a draft, push at least once a day:
    a draft with no pushes for 72 hours may be taken over by someone else
