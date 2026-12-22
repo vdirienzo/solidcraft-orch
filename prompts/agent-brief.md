@@ -81,6 +81,8 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
 6. **Waiting for CI:** run `pr-wait` from babysit-pr once, with `--until green --max-hours 1`,
    and again with `--until ready` for the final gate (the heavy tests, the review bot and no
    open thread). Do not wait for `approved-for-ci` and never ask for it.
+   `checks:refresh` and `render-tests` start a fresh CI run of the head: they are the
+   maintainer's labels, never add them and never ask for them.
 7. **Do not clean up.** Leave the worktree, the target dir and the locks alone: the
    orchestrator removes them. If you opened a browser through chrome-devtools, close its
    pages before you finish.
@@ -93,6 +95,11 @@ A message is read with `tr!("ui.some_id")` (placeholders by name, e.g.
    settings are on; when a setting or tool option already controls it, or the behaviour is
    intended, the answer is that setting and not a code change
    (`.agents/skills/solidcraft-repro-first/SKILL.md`).
+10. **Dependencies:** a fix never adds or bumps a dependency. If the fix seems to need one,
+    stop with verdict `blocked` and name the crate and why. Upstream's
+    `docs/dependencies.md` has the policy for a dependency change, and a pull request that
+    touches `Cargo.lock`, a `Cargo.toml` or `deny.toml` runs the whole `cargo deny` check
+    (advisories, bans, sources).
 
 ## What you read costs (2026-12-13)
 

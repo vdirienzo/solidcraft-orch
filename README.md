@@ -368,7 +368,8 @@ claim bot reads two more closing references). These are the rule now, not the ol
   <area>` (or `--ladder`) before a kernel speed change is pushed, and since 2026-12-13 CI does
   not time pull requests: it compares `main` nightly and opens an issue for a case made more
   than 2x and 0.25 s slower or with a worse output (`tests/kernel-cases/README.md`). Only a
-  maintainer adds the `slowdown-accepted` label, and we never add it and never ask for it. The
+  maintainer adds the `slowdown-accepted` label, and we never add it and never ask for it; the
+  same goes for `checks:refresh` and `render-tests`, which start a fresh CI run of the head. The
   kernel rig does not run on this box.
 - **Merging `main` in is the cheap way to be up to date** (the CI carries a passing run when
   the merge leaves the change as it was); a rebase re-runs the whole suite. Rebasing is fine
@@ -668,8 +669,8 @@ inside a directory and what a pull request has to pass**: the `AGENTS.md` of `as
 `assets/README.md`; every Markdown file under `skills/`, and `crates/mcp/src/conjure_skill.md`
 and `conjure_reference.md`. `info` is reported in the verdict and in
 `state/rules/pending-review.md`, never a hold, and never in the agents' pack. That is 63 watched
-paths at `origin/main` (`820addfabba`), and `bash bin/test-rules-gate.sh` covers it (34 ok, 0
-failures).
+paths at `origin/main` when it was marked (the commit is the first line of
+`rules-snapshot/SHA256SUMS`), and `bash bin/test-rules-gate.sh` covers it (34 ok, 0 failures).
 
 Every brief carries the commit it was prepared under (`RULES:` line, `rules_sha` in the slot's
 state) and **upstream's hard rules copied word for word** from that commit's `AGENTS.md`, so an

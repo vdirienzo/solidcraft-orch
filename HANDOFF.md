@@ -1,7 +1,8 @@
 # SolidCraft — handoff para la próxima sesión
 
-Actualizado: 2026-12-13 (sesión del 13-12: **sin PRs, sin slots, el loop sigue parado** — la
-persona pidió PARAR el 10-12 y no se arrancó ningún issue —. Se midió lo que leyeron los agentes
+Actualizado: 2026-12-22 (el estado de hoy está en "Estado al 2026-12-22", más abajo; lo que sigue
+es la nota del 13-12, histórica: sesión del 13-12: **sin PRs, sin slots, el loop sigue parado** —
+la persona pidió PARAR el 10-12 y no se arrancó ningún issue —. Se midió lo que leyeron los agentes
 de la ola del 5 al 10 (`reports/lectores-2026-12-13.md`, con `python3 bin/readers.py`), se
 escribió en el brief y en la regla 10 de `RULES.md`, y la documentación que estaba sin commitear
 va en el commit de esta sesión. Queda abierto lo de "PENDIENTE": el gate de reglas sigue en HOLD
@@ -18,6 +19,39 @@ Este fichero es lo que lee una sesión nueva **antes de hacer nada**. El estado 
 ahora, qué espera) está en `~/.local/share/solidcraft-orch/state/ORCH-PLAN.md` y en
 `bash bin/orch-state.sh`; los hallazgos, en `reports/`; los briefs, en
 `~/.local/share/solidcraft-orch/briefs/`.
+
+## Estado al 2026-12-22
+
+Lo de hoy, para poder actuar sin leer nada más. El detalle está en `state/ORCH-PLAN.md` (las dos
+secciones del 22-12).
+
+- **No corre nada.** El loop está aparcado con `ALLOW_NEW_PRS=0`
+  (`~/.local/share/solidcraft-loop/config.env`) y sus crons no están instalados. No hay slots, ni
+  locks, ni gates, ni builds (`bash bin/orch-state.sh`, `bash bin/slot-lock.sh --list`).
+- **Abierto: el PR #31754 (issue #14939)**, y ningún otro nuestro. `OPEN`, no draft,
+  `mergeable: MERGEABLE`, rama `fix-14939-flush`. Su head ya no es el `506538d09a` del 16-12: el
+  maintainer (`bherbruck`) pusheó el 20-12 y el 22-12 (dos "Merge main into #31754" y "Rigid
+  group: its joints don't centre faces", head `c8f4484775`). Queda **un hilo de CodeRabbit sin
+  resolver** (13-12, `assets/locales/pending/mate-centre-faces.json`): la fila
+  `attribution/pending/mate-centre-faces.md` sigue sin estar en la rama y el texto está listo en
+  `prompts/attribution-mate-centre-faces.md` (pushearla es decisión de la persona). El issue #14939
+  está `OPEN`, sin assignee y sin `in progress` (se liberó el 16-12).
+- **Gate de reglas: PASS.** Último chequeo: PASS (la hora y los sha están en
+  `state/rules/last-check.json`): snapshot revisado = `origin/main` (el sha es la primera línea de
+  `rules-snapshot/SHA256SUMS`), sin deriva, 63 rutas vigiladas. `rules-verdict.sh` da OK en sus
+  cuatro comprobaciones; los prompts del slot cerrado #14939 se archivaron en `logs/14939/` el
+  2026-12-22, así que el veredicto ya no avisa de esa cita.
+- **El checkout principal está en `origin/main`**: `/home/user/Projects/solidcraft-orch`, rama
+  `main` en `origin/main` (ff del 22-12).
+- **Pendiente de la persona**: (d) la fila de atribución de #31754
+  (`prompts/attribution-mate-centre-faces.md`), que sigue sin pushear: el maintainer está pusheando
+  en esa rama y dijo que no hace falta nada de nuestra parte; (e) la decisión del punto 5 (una
+  sesión nueva del orquestador por ola). Las otras tres decisiones del 22-12 están tomadas y
+  hechas: `checks:refresh` y `render-tests` están en la regla 7 desde el 22-12 (`RULES.md`,
+  `README.md` y `prompts/agent-brief.md` lo dicen), el brief tiene un punto 10 que dice que un fix
+  nunca añade ni sube una dependencia, y este repo se pushea a `origin` con el commit de esta
+  sesión (22-12). Los dos barridos del 22-12 no dejaron ningún issue limpio (el reclamo de #36607
+  se perdió): **no hay issue en vuelo** y no se arranca ninguno sin orden.
 
 ## Cómo arrancar una sesión (el prompt exacto)
 
@@ -93,12 +127,20 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
 
 ### PENDIENTE (2026-12-13)
 
+Cada punto lleva debajo su estado al 2026-12-22; el texto original se queda.
+
 1. **#29703 (#29582) — FUSIONADO con dos hilos de CodeRabbit sin resolver** (Minor en
    `component_link.rs:4700`, Major en `:4910`; el maintainer fusionó con los dos abiertos). Queda
    la decisión de si abrirlos en un follow-up: la persona pidió parar y no se hizo. Detalle en la
    sección 4 de `reports/sesion-2026-12-10.md`.
+   - **Estado al 2026-12-22: sigue abierto.** Los dos hilos siguen sin resolver (los dos
+     `isResolved: false`, `crates/engine/src/cmd/component_link.rs:4700` y `:4910`, CodeRabbit
+     2026-12-10), comprobado hoy con la API de GraphQL de `reviewThreads`; el PR sigue MERGED. La
+     decisión del follow-up sigue sin tomar.
 2. **#29888 (follow-up del hint de F11) — FUSIONADO**, sin hilos pendientes. Su worktree y su
    target se fueron después del merge.
+   - **Estado al 2026-12-22: resuelto.** #29888 sigue MERGED (2026-12-10T06:45:04Z) y tiene 0 hilos
+     de revisión (GraphQL `reviewThreads`).
 3. **Reglas en HOLD**: el snapshot `0625eb1bb3` (tomado el 06-12) contra el `origin/main` local
    (`2107da07c2`): **16 archivos** de reglas cambiaron (+235/−78) — `AGENTS.md`,
    `CONTRIBUTING.md`, `.github/pull_request_template.md`, `scripts/pr-checks/pr-checks.js`,
@@ -108,25 +150,46 @@ Nunca: fusionar, encolar, pedir `approved-for-ci` o `ready to merge`, ni pushear
    persona) solo se arranca un slot con `PREPARE_ALLOW_UNREVIEWED_RULES=1`. Lo que se movió se
    lee con `bash bin/rules-snapshot.sh --diff`: `RULES.md` describe la ola de upstream del 06-12
    y lo que cambió después hay que alinearlo antes de marcar.
+   - **Estado al 2026-12-22: resuelto.** El gate responde **PASS** desde el 22-12: snapshot
+     revisado = `origin/main` (el sha es la primera línea de `rules-snapshot/SHA256SUMS`), sin
+     deriva (`state/rules/last-check.json`, chequeo del 2026-12-22T18:32:34Z). Los prompts del slot
+     cerrado #14939 se archivaron en `logs/14939/` el 2026-12-22, así que el veredicto ya no avisa
+     de esa cita.
 4. **La marca de revisión quedó vieja para cuatro documentos** (13-12): `RULES.md`, `README.md`,
    `prompts/agent-brief.md` y `docs/costo-de-tokens.md` cambiaron después del último
    `--mark-reviewed` (06-12). `bash bin/rules-verdict.sh` lo avisa; se arregla cuando una persona
    los lee y corre `bash bin/rules-snapshot.sh --mark-reviewed`, que también reescribe
    `SHA256SUMS` con el upstream de ese momento: por eso va después del punto 3, no antes.
+   - **Estado al 2026-12-22: resuelto.** `--mark-reviewed` se corrió el 22-12: `rules-snapshot/REVIEWED`
+     (78 entradas contra el `origin/main` de esa marca; el sha y la hora son la primera línea de
+     `rules-snapshot/REVIEWED`) ya incluye `RULES.md`, `README.md`, `prompts/agent-brief.md` y
+     `docs/costo-de-tokens.md`.
 5. **Una sesión nueva del orquestador por ola** (decisión de una persona, 13-12): la sesión de la
    ola del 5 al 10 tuvo 894 pasos y seis compactaciones, y el 83 % de lo que la métrica de
    sesión le atribuye es contexto que una compactación ya había sacado. El loop no puede activar
    el borrado de resultados en el runtime; esto sí lo corta de raíz
    (`reports/lectores-2026-12-13.md`).
+   - **Estado al 2026-12-22: sigue siendo una decisión de la persona.** No se cambió nada.
 6. **La persona pidió PARAR**: no hay issue siguiente preparado y no se arranca ninguno.
+   - **Estado al 2026-12-22: superado.** El 22-12 la persona pidió barrer de nuevo los issues y
+     poner al día las reglas y el gate; los dos barridos no encontraron ninguno limpio y hoy no hay
+     ningún issue en vuelo.
 7. **`state.json` está viejo** (`updated_at` 2026-11-29): `bash bin/orch-state.sh` lista como
    abiertos 13 PRs que ya están fusionados (#25595, #25945, #27218, #27219, #27570, #27870, #27994,
    #29248, #28276, #29063, #29286, #29298 y #29703). Los slots sí están vacíos. Se arregla con
    `python3 bin/state-set.py --delete open_prs <n>` y se comprueba con
    `bash bin/merge-state.sh --check` (lección 37).
+   - **Estado al 2026-12-22: resuelto en lo que importaba.** `bash bin/orch-state.sh` ya no lista
+     ninguno de esos 13 PRs: `open_prs` tiene solo #31754 (issue 14939, rama `fix-14939-flush`), sin
+     slots y sin gates. Lo único que sigue viejo es el `updated_at` del `state.json`:
+     2026-11-29T21:10:28Z.
 8. **La crontab de esta máquina es del repo viejo** (`ORCH_DIR=/home/user/Projects/woodwork-orch`,
    con `bin/watch.sh` y `bin/pipeline.sh` que no existen acá): los crons de `bin/crons.txt` no
    están instalados, así que el loop solo corre cuando una sesión lo arranca.
+   - **Estado al 2026-12-22: sigue igual.** `crontab -l` muestra solo el bloque
+     `# BEGIN woodwork-orch` (`ORCH_DIR=/home/user/Projects/woodwork-orch`, con `bin/watch.sh`,
+     `bin/pipeline.sh`, `bin/gate_e2e_queue.sh` y `bin/report.sh`): los crons de `bin/crons.txt` de
+     este repo no están instalados.
 
 ### Lo que la sesión del 13-12 cambió de verdad
 

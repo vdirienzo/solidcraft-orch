@@ -1,6 +1,6 @@
-# upstream 849ca61b8394243ab1463e0995c994a421a4f7fb
+# upstream a48f9c97b7d003444c2c71e7418c054541e066ca
 # ref origin/main
-# taken 2026-12-22T18:16:32Z
+# taken 2026-12-22T18:55:17Z
 0cb8bc1f2a323b8d2333ee651f6008bd15b65778604ee4bd4a389380aab28b01  .agents/skills/README.md
 a7fcda78122ca6cc175dde79031294515a75e87ab4f0a9efcb2f6abaa0dbca54  .agents/skills/solidcraft-agent-tools/SKILL.md
 897fc2a74bd9fe84b54e30ff25b3f42b22dbd4f34d3a6eff17c39fb3818c22c2  .agents/skills/solidcraft-babysit-pr/SKILL.md
@@ -24,7 +24,7 @@ a3be5b65424dae849e7cb9736bff3f4c8515a05c110919853843be772a17a422  .agents/skills
 d74b7986b7f6271c13b9fe3ceb2cfcbbdc0eb141fe4649ff8ffc7a47e5e81d62  .agents/skills/solidcraft-ui-text/SKILL.md
 19fce2a31306b3ec1a944a17cc9a86aaa5832e2660d9c3d5e018e76f5057b2ee  .agents/skills/solidcraft-ui/SKILL.md
 1926faecfc3862b176729a4e2698c4bc9da05523f36720cbd01513610e0391b3  .github/pull_request_template.md
-a0c115a25ba917902b1b7e4676b31d3d42ab86645baa8e5704a68a937f1e908a  .github/workflows/ci.yml
+6d58b0840fc7b94b3a531eafbd5d6c221e87fffbd47c17e7d6fae335df1344f3  .github/workflows/ci.yml
 4cd42c095cef1f616d3900746429c1c659688ffd45a8e904f2c9d964567978dc  .github/workflows/claim.yml
 34b421d18557237d159d698e31d3f09e5de23e6496b86caa92399cbb61fe001b  .github/workflows/pr-checks.yml
 1c67bb3fa1ae63eb506bb777a044fd08c6d24428e3e3398362c0ec2beba7f03e  .github/workflows/windows-check.yml

@@ -130,9 +130,10 @@ documents and briefs cite still exist).
   `conjure_reference.md` are new instructions for an agent in the app's Conjure mode (edge and
   face picks must be plain numbers). What the orchestrator does: nothing — the box's local gate
   (`cargo xtask fast --base origin/main` plus `cargo xtask app-geometry`) runs neither Windows
-  Clippy nor the stub kernel build, and no document of ours mentions the two labels, which rule 7
-  does not list. Since 2026-12-22 the gate watches `windows-check.yml`, `ci.yml`, `pr-checks.yml`,
-  `claim.yml`, `scripts/ci/affected.py`, the three subdirectory `AGENTS.md`,
+  Clippy nor the stub kernel build; rule 7 lists the two labels since 2026-12-22 among the
+  labels the orchestrator never adds, and `README.md` and the agent brief say so. Since 2026-12-22
+  the gate watches `windows-check.yml`, `ci.yml`, `pr-checks.yml`, `claim.yml`,
+  `scripts/ci/affected.py`, the three subdirectory `AGENTS.md`,
   `docs/design/ui-architecture.md`, `docs/design/joint-plate.md` and `assets/README.md` in the
   `info` tier: reported, never a hold, not in the pack.
 - **The claim rule reads the two closing forms too (2026-12-15)**: `scripts/claim/claim.js`
@@ -366,8 +367,10 @@ documents and briefs cite still exist).
    at `bash bin/slot-lock.sh --list`, check that the token's owner is dead
    (`cat ~/.local/share/solidcraft-orch/locks/heavy-token-*/pid` and `ps -p <pid>`) and release it
    with `bash bin/slot-lock.sh --heavy --release`.
-7. Never merge, never queue, never add `ready to merge`, `approved-for-ci`, `owner-approved` or
-   `slowdown-accepted` to our PR (the maintainer adds them), and never ask another agent to do it.
+7. Never merge, never queue, never add `ready to merge`, `approved-for-ci`, `owner-approved`,
+   `slowdown-accepted`, `checks:refresh` or `render-tests` to our PR (the maintainer adds them;
+   `checks:refresh` and `render-tests` start a fresh CI run of the head), and never ask another
+   agent to do it.
 8. A merged PR of ours that is missing something is followed by a follow-up PR from the branch,
    with its own title; the closed issue is referenced with `Refs`.
 9. The canonical briefs live in `~/.local/share/solidcraft-orch/briefs/` (not in `/tmp`) and
