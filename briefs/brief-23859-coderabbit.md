@@ -47,10 +47,10 @@ of the offset. Two arcs of one circle (the same chord line) must keep the behavi
 last-write-wins had: their lifts cancel, and the first lift is kept.
 
 **Write the RED test first**, in the area's existing test file
-(`crates/engine/src/cmd/sketch_redundant_tests.rs`, where the tests for #21119 live), using the
-example the finding gives: centre `(0,0)`, arc 1 from `(8,0)` to `(-8,0)` with radius 8, arc 2 from
-`(-8,6)` to `(8,-6)` with radius 10, a driving radius dimension on the first arc. It must be
-accepted and drive. Show it failing before the fix.
+(`crates/engine/tests/unit/cmd/sketch_redundant_tests.rs`, where the tests for #21119 live),
+using the example the finding gives: centre `(0,0)`, arc 1 from `(8,0)` to `(-8,0)` with radius
+8, arc 2 from `(-8,6)` to `(8,-6)` with radius 10, a driving radius dimension on the first arc. It
+must be accepted and drive. Show it failing before the fix.
 
 The tests already in that file must keep passing, in particular
 `a_radius_dimension_on_each_of_two_arcs_that_share_a_centre_is_driving` (two half circles with

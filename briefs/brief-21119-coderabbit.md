@@ -69,8 +69,8 @@ invariant is:
 - a genuine redundancy unrelated to arcs (a second vertical on a vertical line) stays redundant.
 
 **Write the RED test first**, in the area's own test file, and show it failing before the fix:
-`crates/engine/src/cmd/sketch_redundant_tests.rs` (the file this branch added for #21119) already
-has the helper `half_circle(through)` that builds the exact half circle (a line from (0,0) to
+`crates/engine/tests/unit/cmd/sketch_redundant_tests.rs` (the file this branch added for #21119)
+already has the helper `half_circle(through)` that builds the exact half circle (a line from (0,0) to
 (20,0), an arc through (10,10), the line horizontal and dimensioned 20). Add the radius dimension
 and then a constraint that puts the arc's centre on the chord, and assert that the second
 constraint is reported `"redundant": true` with a non-empty `determined_by`, and that the sketch's

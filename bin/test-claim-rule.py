@@ -88,6 +88,19 @@ FIXTURES = [
     ("#12a", ""),
     ("x", "Fixes #0"),
     ("x", "Fixes https://github.com/tangency-labs/solidcraft/issues/55"),
+    ("x", "Fixes https://github.com/other/repo/issues/55"),
+    ("x", "Fixes https://github.com/TANGENCY-LABS/SolidCraft/issues/55"),
+    ("x", "Fixes http://www.github.com/tangency-labs/solidcraft/issues/55/"),
+    ("x", "Fixes https://github.com/tangency-labs/solidcraft/issues/55."),
+    ("x", "Fixes https://github.com/tangency-labs/solidcraft/issues/55555555"),
+    ("x", "Fixes https://github.com/tangency-labs/solidcraft/issues/55x"),
+    ("x", "Closes tangency-labs/solidcraft#361"),
+    ("x", "Fixes tangency-labs/solidcraft#361, #362"),
+    ("x", "Fixes tangency-labs/solidcraft#12345678"),
+    ("x", "Fixes tangency-labs/solidcraft#0"),
+    ("x", "Fixes a/b/c#5"),
+    ("x", "```\nFixes tangency-labs/solidcraft#361\n```"),
+    ("x", "<!-- Fixes https://github.com/tangency-labs/solidcraft/issues/361 -->"),
     ("[Fix] x (#1)\n(#2)", ""),
     ("x", "<!-- unclosed comment Fixes #9"),
     ("x", "```\nFixes #9"),
@@ -108,7 +121,7 @@ const checks = require(process.argv[3]);
 const fixtures = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
 const repo = process.argv[5];
 const out = fixtures.map(([title, body]) => ({
-  ref: claim.referencedIssues(title, body),
+  ref: claim.referencedIssues(title, body, repo),
   closing: checks.parseClosing(body, repo),
   strip: checks.stripNoise(body),
   stripKeepInline: checks.stripNoise(body, { inlineCode: false }),
@@ -159,7 +172,7 @@ def node_half():
         bad = []
         for (title, body), want in zip(FIXTURES, upstream):
             got = {
-                "ref": cr.referenced_issues(title, body),
+                "ref": cr.referenced_issues(title, body, cr.REPO),
                 "closing": cr.parse_closing(body, cr.REPO),
                 "strip": cr.strip_noise(body),
                 "stripKeepInline": cr.strip_noise(body, inline_code=False),
@@ -191,6 +204,13 @@ def rule_half():
           cr.claims(pr(500, "#1 #2 #3 #4 #5", "Fixes #6"), 6), True)
     check("owner/repo#N de nuestro repo es un claim", cr.claims(pr(1, "t", "Fixes tangency-labs/solidcraft#361"), 361), True)
     check("owner/repo#N de OTRO repo no es un claim", cr.claims(pr(1, "t", "Fixes other/repo#361"), 361), False)
+    # The repo-qualified forms (claim.js since 2026-12-14).
+    check("a full issue URL of our repo is a claim",
+          cr.claims(pr(1, "t", "Fixes https://github.com/tangency-labs/solidcraft/issues/361"), 361), True)
+    check("a full issue URL of ANOTHER repo is not a claim",
+          cr.claims(pr(1, "t", "Fixes https://github.com/other/repo/issues/361"), 361), False)
+    check("owner/repo#N inside a code block is a claim (claim.js strips nothing)",
+          cr.claims(pr(1, "t", "```\nFixes tangency-labs/solidcraft#361\n```"), 361), True)
     check("una mencion en prosa no es un claim", cr.claims(pr(6997, "Something", "since #10183 the UI"), 10183), False)
     check("un PR no se reclama a si mismo", cr.claims(pr(361, "propio", "Fixes #361"), 361), False)
     check("un numero mas largo no es este issue", cr.claims(pr(500, "Fix", "Fixes #3610"), 361), False)

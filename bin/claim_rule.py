@@ -15,6 +15,8 @@
 #   * claim.js, referencedIssues: `#N` en el TITULO (al principio, despues de
 #     un espacio o de un parentesis) y `<verbo de cierre>[:] #N` en el BODY,
 #     SIN sacar nada del body, y solo los primeros MAX_REFS = 5 numeros;
+#     since 2026-12-14 (43c0be275e) it takes the repository too and also reads
+#     `<verbo>[:] owner/repo#N` and `<verbo>[:] <issue URL>` when they name it.
 #   * pr-checks.js, parseClosing: el body SIN el ruido (stripNoise), y despues
 #     el verbo de cierre con una LISTA ("Fixes #1, #2 and #3") y las
 #     referencias `owner/repo#N` cuando el repo es el nuestro.
@@ -60,10 +62,15 @@ _JS_WS = "".join(
               0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF)
 )
 
-# claim.js, referencedIssues.
+# claim.js, referencedIssues (2026-12-14: the repo-qualified forms; JS `$`
+# without `m` is Python's \Z, which is why the lookahead does not use `$`).
 _TITLE_RE = re.compile(r"(?:^|[" + _JS_WS + r"(])#(\d{1,7})\b", re.ASCII)
 _CLAIM_BODY_RE = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[" + _JS_WS + r"]*:?[" + _JS_WS + r"]+#(\d{1,7})\b",
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[" + _JS_WS + r"]*:?[" + _JS_WS + r"]+"
+    r"(?:#(\d{1,7})\b"
+    r"|([A-Za-z0-9-]+/[\w.-]+)#(\d{1,7})\b"
+    r"|https?://(?:www\.)?github\.com/([A-Za-z0-9-]+/[\w.-]+)/issues/(\d{1,7})/?"
+    r"(?=[?#" + _JS_WS + r""".,;:!)\]>'"]|\Z))""",
     re.ASCII | re.IGNORECASE,
 )
 # pr-checks.js, stripNoise and parseClosing.
@@ -93,13 +100,27 @@ def strip_noise(body, inline_code=True):
     return _INLINE_RE.sub("", text) if inline_code else text
 
 
-def referenced_issues(title, body):
+def _repo_full_name(repo):
+    """claim.js repoFullName, for the name as a string (upstream passes
+    `context.repo`; what it compares with is `owner/repo` in lower case)."""
+    return repo.lower() if isinstance(repo, str) and repo else None
+
+
+def referenced_issues(title, body, repo=REPO):
     """claim.js referencedIssues: the issue numbers a PR claims for the bot."""
     found = {}
     for m in _TITLE_RE.finditer(_text(title)):
         found.setdefault(int(m.group(1)), None)
+    expected_repo = _repo_full_name(repo)
     for m in _CLAIM_BODY_RE.finditer(_text(body)):
-        found.setdefault(int(m.group(1)), None)
+        if m.group(1):
+            found.setdefault(int(m.group(1)), None)
+        else:
+            # owner/repo#N or the issue URL: only when it names `repo`.
+            ref_repo = (m.group(2) or m.group(4) or "").lower()
+            num = int(m.group(3) or m.group(5))
+            if expected_repo and ref_repo == expected_repo:
+                found.setdefault(num, None)
     return [n for n in found if n > 0][:MAX_REFS]
 
 
@@ -133,7 +154,7 @@ def claimed_issues(pr, repo=REPO):
         # A PR that gh's filter already judged and whose text did not come
         # (the stubs of the tests answer only the number): it claims.
         return {pr.get("_issue")}
-    nums = set(referenced_issues(pr.get("title"), pr.get("body")))
+    nums = set(referenced_issues(pr.get("title"), pr.get("body"), repo))
     nums |= set(parse_closing(pr.get("body"), repo))
     nums.discard(_number(pr))
     return nums
